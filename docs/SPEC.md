@@ -22,7 +22,7 @@ The application replaces fragile spreadsheets with a clean web interface backed 
     - `VITE_SUPABASE_ANON_KEY`
   - SPA routing: `vercel.json` rewrites all non-file routes to `/index.html`.
 - **Language & Currency Conventions:**
-  - All code, documentation, and UI copy in **English**.
+  - All code and documentation in **English**; full bilingual UI internationalization (**English en** and **Brazilian Portuguese pt-BR**) via i18next + eact-i18next.
   - All monetary outputs and internal accounting in **BRL (`R$`)**, displaying original foreign currency (`JPY ¥`, `CNY ¥`, `USD $`) alongside BRL where batches were purchased abroad.
 
 ---
@@ -230,3 +230,27 @@ D:\Coding\import-flow\
 - **Commit Messages:** Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`).
 - **Design System:** Clean, modern fintech/ledger aesthetic (slate/neutral canvas, crisp white cards with subtle borders, emerald accents for profit, rose for loss, amber/indigo origin badges, tabular numerals `tabular-nums` for currency & percentages, responsive desktop sidebar + mobile navigation).
 - **Verification Gate:** Every milestone must pass `npm run build`, automated tests (from M2 onward / pure math checks), and `@QA-Reviewer` code + logic review before advancing.
+---
+
+## 8. Internationalization (i18n — English & Brazilian Portuguese)
+- **Libraries & Structure:**
+  - `i18next` and `react-i18next` configured in `src/i18n/index.js` (initialized before rendering in `src/main.jsx`).
+  - Structured JSON locale dictionaries:
+    - `src/locales/en.json`
+    - `src/locales/pt-BR.json`
+- **Language Detection & Persistence:**
+  - Storage key in `localStorage`: `import-flow:lang`.
+  - Resolution order:
+    1. Saved valid preference in `localStorage` (`en` or `pt-BR`).
+    2. Browser `navigator.language` (use `pt-BR` if it starts with `pt`, case-insensitive; otherwise fallback to `en`).
+  - Any manual toggle updates `i18next`, persists to `localStorage`, and syncs `document.documentElement.lang`.
+- **Language Switcher UI:**
+  - Compact, accessible `PT | EN` segmented toggle placed in:
+    1. Main authenticated navigation (desktop sidebar + mobile header/drawer in `Layout.jsx`).
+    2. `LoginPage.jsx` header/corner.
+- **Full UI Coverage:**
+  - Every user-facing string across navigation, Login, Dashboard KPIs & Recent Sales, Products & Batch modal, Sales & Bundle/Edit modals, Deliveries & Trip modal, Settings, Import Products modal, Confirm modal, Tracking actions, badges (e.g., `"No courier"` -> `"Sem motoboy"`), placeholders, empty states, validation messages, errors, and status banners/toasts.
+  - Natural Brazilian Portuguese terminology for `pt-BR` (e.g., `"Motoboy"`, `"Custo Unitário Base"`, `"Lucro Líquido"`, `"Código de Rastreio"`, `"Sem motoboy"`).
+- **Excel (`.xlsx`) Bilingual Compatibility:**
+  - `normalizeHeaderKey` in `src/lib/excel.js` strips Unicode diacritics (`NFD`) and maps both English and Portuguese column headers (e.g., `Nome`, `Categoria`, `Origem`, `Moeda de Compra`, `Quantidade Comprada`, `Quantidade Disponível`, `Valor Total dos Produtos`, `Taxa de Câmbio`, `Frete Internacional (BRL)`, `Imposto de Importação (BRL)`, `Comissão (BRL)`, `Preço Sugerido (BRL)`, `Data da Compra`, plus common short aliases) cleanly to canonical DB fields so spreadsheet imports work identically regardless of active UI language.
+  - Existing canonical/English headers and all 40 existing unit tests remain 100% compatible.

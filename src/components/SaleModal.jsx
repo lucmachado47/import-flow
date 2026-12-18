@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
   Calculator,
@@ -38,6 +39,7 @@ export default function SaleModal({
   onSave,
   onClose,
 }) {
+  const { t } = useTranslation();
   const [form, setForm] = useState(createInitialSaleForm);
   const [fieldErrors, setFieldErrors] = useState({});
   const [itemErrors, setItemErrors] = useState({});
@@ -134,7 +136,7 @@ export default function SaleModal({
 
   async function handleSubmit(event) {
     event.preventDefault();
-    const result = validateNewSalePayload(form, productsById);
+    const result = validateNewSalePayload(form, productsById, { t });
     if (!result.isValid) {
       setFieldErrors(result.errors);
       setItemErrors(result.itemErrors);
@@ -165,24 +167,22 @@ export default function SaleModal({
             <div>
               <div className="flex items-center gap-2">
                 <h2 id="new-sale-modal-title" className="text-lg font-semibold text-slate-900">
-                  Record Sale
+                  {t('saleModal.title')}
                 </h2>
                 {isBundle && (
                   <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">
-                    Bundle ({form.items.length} products)
+                    {t('saleModal.bundleBadge', { count: form.items.length })}
                   </span>
                 )}
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Sell a single product or bundle multiple products; stock deducts atomically on save.
-              </p>
+              <p className="mt-0.5 text-xs text-slate-500">{t('saleModal.subtitle')}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            aria-label="Close modal"
+            aria-label={t('common.closeModal')}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -207,9 +207,7 @@ export default function SaleModal({
               className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
             >
               <Package className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" aria-hidden="true" />
-              <span>
-                No products have available stock right now. Add a purchase batch on the Products page before recording a sale.
-              </span>
+              <span>{t('saleModal.noStockAlert')}</span>
             </div>
           )}
 
@@ -217,7 +215,7 @@ export default function SaleModal({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="sale-date" className="block text-sm font-medium text-slate-700 mb-1.5">
-                Sale Date <span className="text-rose-500">*</span>
+                {t('saleModal.saleDateLabel')} <span className="text-rose-500">*</span>
               </label>
               <input
                 id="sale-date"
@@ -238,7 +236,7 @@ export default function SaleModal({
 
             <div>
               <label htmlFor="sale-received" className="block text-sm font-medium text-slate-700 mb-1.5">
-                Total Final Amount Received (R$) <span className="text-rose-500">*</span>
+                {t('saleModal.totalReceivedLabel')} <span className="text-rose-500">*</span>
               </label>
               <input
                 id="sale-received"
@@ -265,7 +263,8 @@ export default function SaleModal({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="sale-customer" className="block text-sm font-medium text-slate-700 mb-1.5">
-                Customer <span className="text-xs font-normal text-slate-400">(optional)</span>
+                {t('saleModal.customerLabel')}{' '}
+                <span className="text-xs font-normal text-slate-400">{t('common.optional')}</span>
               </label>
               <input
                 id="sale-customer"
@@ -273,14 +272,15 @@ export default function SaleModal({
                 value={form.customer_name}
                 onChange={(e) => handleFieldChange('customer_name', e.target.value)}
                 disabled={saving}
-                placeholder="e.g. Maria Silva"
+                placeholder={t('saleModal.customerPlaceholder')}
                 className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
               />
             </div>
 
             <div>
               <label htmlFor="sale-tracking" className="block text-sm font-medium text-slate-700 mb-1.5">
-                Tracking Code <span className="text-xs font-normal text-slate-400">(optional)</span>
+                {t('saleModal.trackingLabel')}{' '}
+                <span className="text-xs font-normal text-slate-400">{t('common.optional')}</span>
               </label>
               <input
                 id="sale-tracking"
@@ -288,7 +288,7 @@ export default function SaleModal({
                 value={form.tracking_code}
                 onChange={(e) => handleFieldChange('tracking_code', e.target.value)}
                 disabled={saving}
-                placeholder="e.g. BR123456789BR"
+                placeholder={t('saleModal.trackingPlaceholder')}
                 className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 shadow-xs focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
               />
             </div>
@@ -296,7 +296,8 @@ export default function SaleModal({
 
           <div>
             <label htmlFor="sale-delivery" className="block text-sm font-medium text-slate-700 mb-1.5">
-              Courier Delivery Trip <span className="text-xs font-normal text-slate-400">(optional)</span>
+              {t('saleModal.deliveryLabel')}{' '}
+              <span className="text-xs font-normal text-slate-400">{t('common.optional')}</span>
             </label>
             <select
               id="sale-delivery"
@@ -305,7 +306,7 @@ export default function SaleModal({
               disabled={saving}
               className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
             >
-              <option value="">No courier — link later</option>
+              <option value="">{t('saleModal.noCourierLinkLater')}</option>
               {deliveries.map((delivery) => (
                 <option key={delivery.id} value={delivery.id}>
                   {formatDate(delivery.delivery_date)} — {formatBRL(delivery.fee_brl)}
@@ -319,10 +320,10 @@ export default function SaleModal({
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Products in Sale</h3>
-                <p className="text-xs text-slate-500">
-                  Add 1 product for a standard sale or multiple products for a bundle.
-                </p>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  {t('saleModal.productsSectionTitle')}
+                </h3>
+                <p className="text-xs text-slate-500">{t('saleModal.productsSectionSubtitle')}</p>
               </div>
               <button
                 type="button"
@@ -331,7 +332,7 @@ export default function SaleModal({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Add Product
+                {t('saleModal.addProduct')}
               </button>
             </div>
 
@@ -360,7 +361,7 @@ export default function SaleModal({
                           htmlFor={`sale-item-product-${index}`}
                           className="block text-xs font-medium text-slate-600 mb-1"
                         >
-                          Product Batch #{index + 1}
+                          {t('saleModal.productBatchLabel', { index: index + 1 })}
                         </label>
                         <select
                           id={`sale-item-product-${index}`}
@@ -373,13 +374,16 @@ export default function SaleModal({
                               : 'border-slate-300 focus:border-slate-900 focus:ring-slate-900/10'
                           }`}
                         >
-                          <option value="">Select a product batch…</option>
+                          <option value="">{t('saleModal.selectBatchOption')}</option>
                           {availableOptions.map((product) => (
                             <option key={product.id} value={product.id}>
                               {product.name}
                               {product.category ? ` (${product.category})` : ''} · {product.origin}{' '}
-                              · {product.quantity_available} left ·{' '}
-                              {formatBRL(getProductUnitCost(product))}/u
+                              ·{' '}
+                              {t('saleModal.batchOptionSuffix', {
+                                left: product.quantity_available,
+                                cost: formatBRL(getProductUnitCost(product)),
+                              })}
                             </option>
                           ))}
                         </select>
@@ -393,7 +397,7 @@ export default function SaleModal({
                           htmlFor={`sale-item-qty-${index}`}
                           className="block text-xs font-medium text-slate-600 mb-1"
                         >
-                          Quantity
+                          {t('saleModal.quantityLabel')}
                         </label>
                         <input
                           id={`sale-item-qty-${index}`}
@@ -422,8 +426,8 @@ export default function SaleModal({
                             type="button"
                             onClick={() => handleRemoveItemRow(index)}
                             disabled={saving}
-                            aria-label={`Remove item line ${index + 1}`}
-                            title="Remove product line"
+                            aria-label={t('saleModal.removeLineAria', { index: index + 1 })}
+                            title={t('saleModal.removeLineTitle')}
                             className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -435,14 +439,17 @@ export default function SaleModal({
                     {selectedProduct && (
                       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs text-slate-500 tabular-nums">
                         <span>
-                          Unit snapshot cost:{' '}
+                          {t('saleModal.unitSnapshotCost')}{' '}
                           <strong className="font-semibold text-slate-700">
                             {formatBRL(unitCost)}
                           </strong>{' '}
-                          · Available: {formatInteger(selectedProduct.quantity_available)}
+                          ·{' '}
+                          {t('saleModal.availableCount', {
+                            count: formatInteger(selectedProduct.quantity_available),
+                          })}
                         </span>
                         <span>
-                          Line cost:{' '}
+                          {t('saleModal.lineCost')}{' '}
                           <strong className="font-semibold text-slate-900">
                             {formatBRL(lineSubtotal)}
                           </strong>
@@ -461,34 +468,36 @@ export default function SaleModal({
               <div className="flex items-center gap-2">
                 <Calculator className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                  Live Sale Preview
+                  {t('saleModal.previewTitle')}
                 </span>
               </div>
               <span className="text-xs text-slate-400 tabular-nums">
-                {formatInteger(preview.totalUnits)} unit{preview.totalUnits === 1 ? '' : 's'} total
+                {t('saleModal.totalUnits', { count: preview.totalUnits })}
               </span>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
               <div className="rounded-lg bg-white/5 px-3 py-2.5">
-                <p className="text-slate-400">Items Base Cost</p>
+                <p className="text-slate-400">{t('saleModal.itemsBaseCost')}</p>
                 <p className="mt-1 text-sm font-semibold tabular-nums">
                   {formatBRL(preview.itemsCostBrl)}
                 </p>
                 <p className="mt-0.5 text-[11px] text-slate-400 tabular-nums">
                   {form.delivery_id
-                    ? `+ ${formatBRL(preview.estimatedCourierShareBrl)} est. courier`
-                    : 'No courier (R$ 0,00)'}
+                    ? t('saleModal.estCourier', {
+                        amount: formatBRL(preview.estimatedCourierShareBrl),
+                      })
+                    : t('saleModal.noCourierZero')}
                 </p>
               </div>
 
               <div className="rounded-lg bg-white/5 px-3 py-2.5">
-                <p className="text-slate-400">Total Cost (BRL)</p>
+                <p className="text-slate-400">{t('saleModal.totalCostBrl')}</p>
                 <p className="mt-1 text-sm font-semibold tabular-nums">
                   {formatBRL(preview.totalCostBrl)}
                 </p>
                 <p className="mt-0.5 text-[11px] text-slate-400 tabular-nums">
-                  Revenue: {formatBRL(preview.totalReceivedBrl)}
+                  {t('saleModal.revenuePreview', { amount: formatBRL(preview.totalReceivedBrl) })}
                 </p>
               </div>
 
@@ -500,7 +509,7 @@ export default function SaleModal({
                 }`}
               >
                 <p className={preview.estimatedProfitBrl >= 0 ? 'text-emerald-200' : 'text-rose-200'}>
-                  Estimated Profit
+                  {t('saleModal.estimatedProfit')}
                 </p>
                 <div className="mt-1 flex items-baseline justify-between gap-2">
                   <span
@@ -529,7 +538,7 @@ export default function SaleModal({
             {preview.stockImpacts.length > 0 && (
               <div className="border-t border-white/10 pt-3">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-2">
-                  Stock Impact
+                  {t('saleModal.stockImpact')}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {preview.stockImpacts.map((impact) => (
@@ -543,7 +552,8 @@ export default function SaleModal({
                     >
                       <span className="truncate max-w-[160px]">{impact.name}</span>
                       <span className="font-semibold">
-                        {impact.before} → {impact.exceedsStock ? 'Insufficient' : impact.after}
+                        {impact.before} →{' '}
+                        {impact.exceedsStock ? t('saleModal.insufficient') : impact.after}
                       </span>
                     </span>
                   ))}
@@ -561,7 +571,7 @@ export default function SaleModal({
             disabled={saving}
             className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-100 disabled:opacity-50"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
@@ -570,7 +580,7 @@ export default function SaleModal({
             className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            Record Sale
+            {t('saleModal.submit')}
           </button>
         </div>
       </div>

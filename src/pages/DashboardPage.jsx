@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
@@ -28,6 +29,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 const RECENT_SALES_LIMIT = 10;
 
 export default function DashboardPage() {
+  const { t } = useTranslation();
   const [products, setProducts] = useState([]);
   const [sales, setSales] = useState([]);
   const [deliveries, setDeliveries] = useState([]);
@@ -78,11 +80,11 @@ export default function DashboardPage() {
       setSales(salesRes.data || []);
       setDeliveries(deliveriesRes.data || []);
     } catch (err) {
-      setLoadError(err?.message || 'Unable to load dashboard metrics.');
+      setLoadError(err?.message || t('dashboard.loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchDashboardData();
@@ -114,10 +116,15 @@ export default function DashboardPage() {
         deliveries,
       });
       setExportStatus(
-        `Exported "${filename}" (${counts.products} products, ${counts.sales} sales, ${counts.deliveries} deliveries).`,
+        t('dashboard.exportSuccess', {
+          filename,
+          products: counts.products,
+          sales: counts.sales,
+          deliveries: counts.deliveries,
+        }),
       );
     } catch (err) {
-      setExportError(err?.message || 'Unable to export Excel workbook.');
+      setExportError(err?.message || t('dashboard.exportError'));
     } finally {
       setExporting(false);
     }
@@ -128,10 +135,10 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Real-time overview of import capital, sales revenue, courier-adjusted profit, and active inventory.
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            {t('dashboard.title')}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">{t('dashboard.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -142,7 +149,7 @@ export default function DashboardPage() {
             className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            Refresh
+            {t('common.refresh')}
           </button>
           <button
             type="button"
@@ -155,21 +162,21 @@ export default function DashboardPage() {
             ) : (
               <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
             )}
-            {exporting ? 'Exporting…' : 'Export Excel (.xlsx)'}
+            {exporting ? t('dashboard.exporting') : t('dashboard.exportExcel')}
           </button>
           <Link
             to="/products"
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900"
           >
             <Package className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-            Products
+            {t('nav.products')}
           </Link>
           <Link
             to="/sales"
             className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800"
           >
             <ShoppingBag className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-            Record Sale
+            {t('dashboard.recordSale')}
           </Link>
         </div>
       </div>
@@ -187,7 +194,7 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => setExportError('')}
-              aria-label="Dismiss error"
+              aria-label={t('common.dismissError')}
               className="rounded-md p-1 text-rose-700 hover:bg-rose-100"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -208,7 +215,7 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={() => setExportStatus('')}
-            aria-label="Dismiss notification"
+            aria-label={t('common.dismissNotification')}
             className="rounded-md p-1 text-emerald-700 hover:bg-emerald-100"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -218,14 +225,14 @@ export default function DashboardPage() {
 
       {/* 5 KPI Summary Cards */}
       <section
-        aria-label="Key performance indicators"
+        aria-label={t('dashboard.kpiAria')}
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5"
       >
         {/* 1. Total Invested */}
         <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Total Invested
+              {t('dashboard.kpis.totalInvested')}
             </p>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
               <Wallet className="h-4 w-4" aria-hidden="true" />
@@ -235,7 +242,9 @@ export default function DashboardPage() {
             {loading ? '—' : formatBRL(kpis.totalInvestedBrl)}
           </p>
           <p className="mt-1 text-xs text-slate-500 tabular-nums">
-            {formatInteger(kpis.totalBatches)} purchase batch{kpis.totalBatches === 1 ? '' : 'es'}
+            {t('dashboard.kpis.purchaseBatches', {
+              count: kpis.totalBatches,
+            })}
           </p>
         </div>
 
@@ -243,7 +252,7 @@ export default function DashboardPage() {
         <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Total Revenue
+              {t('dashboard.kpis.totalRevenue')}
             </p>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
               <CircleDollarSign className="h-4 w-4" aria-hidden="true" />
@@ -253,8 +262,9 @@ export default function DashboardPage() {
             {loading ? '—' : formatBRL(kpis.totalRevenueBrl)}
           </p>
           <p className="mt-1 text-xs text-slate-500 tabular-nums">
-            {formatInteger(kpis.totalSalesCount)} recorded sale
-            {kpis.totalSalesCount === 1 ? '' : 's'}
+            {t('dashboard.kpis.recordedSales', {
+              count: kpis.totalSalesCount,
+            })}
           </p>
         </div>
 
@@ -262,7 +272,7 @@ export default function DashboardPage() {
         <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Net Profit
+              {t('dashboard.kpis.netProfit')}
             </p>
             <div
               className={`flex h-8 w-8 items-center justify-center rounded-lg ${
@@ -289,14 +299,14 @@ export default function DashboardPage() {
           >
             {loading ? '—' : formatBRL(kpis.netProfitBrl, { signed: kpis.netProfitBrl !== 0 })}
           </p>
-          <p className="mt-1 text-xs text-slate-500">After item base cost &amp; courier share</p>
+          <p className="mt-1 text-xs text-slate-500">{t('dashboard.kpis.netProfitSubtitle')}</p>
         </div>
 
         {/* 4. Average Profit (%) */}
         <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Average Profit
+              {t('dashboard.kpis.averageProfit')}
             </p>
             <div
               className={`flex h-8 w-8 items-center justify-center rounded-lg ${
@@ -321,14 +331,14 @@ export default function DashboardPage() {
               ? '—'
               : formatPercent(kpis.averageProfitPct, { signed: kpis.averageProfitPct < 0 })}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Mean profit margin across all sales</p>
+          <p className="mt-1 text-xs text-slate-500">{t('dashboard.kpis.averageProfitSubtitle')}</p>
         </div>
 
         {/* 5. Inventory Value */}
         <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Inventory Value
+              {t('dashboard.kpis.inventoryValue')}
             </p>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
               <Boxes className="h-4 w-4" aria-hidden="true" />
@@ -338,21 +348,22 @@ export default function DashboardPage() {
             {loading ? '—' : formatBRL(kpis.inventoryValueBrl)}
           </p>
           <p className="mt-1 text-xs text-slate-500 tabular-nums">
-            {formatInteger(kpis.totalUnitsInStock)} unit{kpis.totalUnitsInStock === 1 ? '' : 's'} in
-            stock
+            {t('dashboard.kpis.unitsInStock', {
+              count: kpis.totalUnitsInStock,
+            })}
           </p>
         </div>
       </section>
 
       {/* Quick Navigation Links */}
-      <section aria-label="Quick navigation" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <section aria-label={t('dashboard.quickNavAria')} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Link
           to="/products"
           className="group flex items-center justify-between rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-slate-300 hover:text-slate-900"
         >
           <span className="flex items-center gap-2">
             <Package className="h-4 w-4 text-slate-400 group-hover:text-slate-700" aria-hidden="true" />
-            Products &amp; Stock
+            {t('dashboard.quickNav.productsStock')}
           </span>
           <ArrowRight className="h-3.5 w-3.5 text-slate-400 group-hover:translate-x-0.5 transition" aria-hidden="true" />
         </Link>
@@ -363,7 +374,7 @@ export default function DashboardPage() {
         >
           <span className="flex items-center gap-2">
             <ShoppingBag className="h-4 w-4 text-slate-400 group-hover:text-slate-700" aria-hidden="true" />
-            Sales Ledger
+            {t('dashboard.quickNav.salesLedger')}
           </span>
           <ArrowRight className="h-3.5 w-3.5 text-slate-400 group-hover:translate-x-0.5 transition" aria-hidden="true" />
         </Link>
@@ -374,7 +385,7 @@ export default function DashboardPage() {
         >
           <span className="flex items-center gap-2">
             <Truck className="h-4 w-4 text-slate-400 group-hover:text-slate-700" aria-hidden="true" />
-            Courier Trips
+            {t('dashboard.quickNav.courierTrips')}
           </span>
           <ArrowRight className="h-3.5 w-3.5 text-slate-400 group-hover:translate-x-0.5 transition" aria-hidden="true" />
         </Link>
@@ -385,7 +396,7 @@ export default function DashboardPage() {
         >
           <span className="flex items-center gap-2">
             <Settings className="h-4 w-4 text-slate-400 group-hover:text-slate-700" aria-hidden="true" />
-            Locked FX Rates
+            {t('dashboard.quickNav.lockedFxRates')}
           </span>
           <ArrowRight className="h-3.5 w-3.5 text-slate-400 group-hover:translate-x-0.5 transition" aria-hidden="true" />
         </Link>
@@ -395,16 +406,18 @@ export default function DashboardPage() {
       <section className="rounded-xl border border-slate-200/90 bg-white shadow-xs overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Recent Sales</h2>
+            <h2 className="text-base font-semibold text-slate-900">
+              {t('dashboard.recentSales.title')}
+            </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Latest orders ordered by sale date with courier allocation, net profit, and tracking quick actions.
+              {t('dashboard.recentSales.subtitle')}
             </p>
           </div>
           <Link
             to="/sales"
             className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:text-indigo-900"
           >
-            View all sales
+            {t('dashboard.recentSales.viewAll')}
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
@@ -412,29 +425,31 @@ export default function DashboardPage() {
         {loading ? (
           <div className="flex items-center justify-center gap-2.5 py-14 text-sm text-slate-500">
             <Loader2 className="h-5 w-5 animate-spin text-slate-600" aria-hidden="true" />
-            <span>Loading recent sales…</span>
+            <span>{t('dashboard.recentSales.loading')}</span>
           </div>
         ) : recentSales.length === 0 ? (
           <div className="px-6 py-14 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
               <ShoppingBag className="h-6 w-6" aria-hidden="true" />
             </div>
-            <h3 className="mt-4 text-sm font-semibold text-slate-900">No sales recorded yet</h3>
+            <h3 className="mt-4 text-sm font-semibold text-slate-900">
+              {t('dashboard.recentSales.emptyTitle')}
+            </h3>
             <p className="mx-auto mt-1 max-w-md text-xs text-slate-500">
-              Add your first purchase batch in Products, then record a sale to see live revenue, profit margins, and tracking actions here.
+              {t('dashboard.recentSales.emptyDescription')}
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
               <Link
                 to="/products"
                 className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
               >
-                Go to Products
+                {t('dashboard.recentSales.goToProducts')}
               </Link>
               <Link
                 to="/sales"
                 className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-slate-800"
               >
-                Record First Sale
+                {t('dashboard.recentSales.recordFirstSale')}
               </Link>
             </div>
           </div>
@@ -443,14 +458,14 @@ export default function DashboardPage() {
             <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
               <thead className="bg-slate-50/90 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th scope="col" className="px-5 py-3">Date</th>
-                  <th scope="col" className="px-4 py-3">Customer</th>
-                  <th scope="col" className="px-4 py-3">Items</th>
-                  <th scope="col" className="px-4 py-3 text-right">Revenue</th>
-                  <th scope="col" className="px-4 py-3 text-right">Courier Share</th>
-                  <th scope="col" className="px-4 py-3 text-right">Total Cost</th>
-                  <th scope="col" className="px-4 py-3 text-right">Profit</th>
-                  <th scope="col" className="px-5 py-3">Tracking</th>
+                  <th scope="col" className="px-5 py-3">{t('dashboard.recentSales.columns.date')}</th>
+                  <th scope="col" className="px-4 py-3">{t('dashboard.recentSales.columns.customer')}</th>
+                  <th scope="col" className="px-4 py-3">{t('dashboard.recentSales.columns.items')}</th>
+                  <th scope="col" className="px-4 py-3 text-right">{t('dashboard.recentSales.columns.revenue')}</th>
+                  <th scope="col" className="px-4 py-3 text-right">{t('dashboard.recentSales.columns.courierShare')}</th>
+                  <th scope="col" className="px-4 py-3 text-right">{t('dashboard.recentSales.columns.totalCost')}</th>
+                  <th scope="col" className="px-4 py-3 text-right">{t('dashboard.recentSales.columns.profit')}</th>
+                  <th scope="col" className="px-5 py-3">{t('dashboard.recentSales.columns.tracking')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -469,7 +484,7 @@ export default function DashboardPage() {
                         {sale.customer_name ? (
                           <span className="font-medium text-slate-900">{sale.customer_name}</span>
                         ) : (
-                          <span className="text-xs text-slate-400">Unspecified</span>
+                          <span className="text-xs text-slate-400">{t('common.unspecified')}</span>
                         )}
                       </td>
 
@@ -477,14 +492,14 @@ export default function DashboardPage() {
                         <div className="space-y-1">
                           {isBundle && (
                             <span className="inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-indigo-700 ring-1 ring-inset ring-indigo-200">
-                              Bundle · {items.length} items
+                              {t('dashboard.recentSales.bundleItems', { count: items.length })}
                             </span>
                           )}
                           <ul className="space-y-0.5 text-xs">
                             {items.map((item) => (
                               <li key={item.id} className="flex items-baseline gap-1.5 text-slate-800">
                                 <span className="font-medium">
-                                  {item.products?.name || 'Product'}
+                                  {item.products?.name || t('common.product')}
                                 </span>
                                 <span className="text-slate-500 tabular-nums">×{item.quantity}</span>
                               </li>
@@ -505,7 +520,7 @@ export default function DashboardPage() {
                         ) : (
                           <div className="flex flex-col items-end gap-0.5">
                             <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500 ring-1 ring-inset ring-slate-200">
-                              No courier
+                              {t('common.noCourier')}
                             </span>
                             <span className="text-[11px] text-slate-400">{formatBRL(0)}</span>
                           </div>

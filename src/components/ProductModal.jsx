@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
   Calculator,
@@ -17,7 +18,6 @@ import {
 import { formatBRL, formatFX, formatPercent, getTodayISODate } from '../lib/format';
 import {
   buildProductPayload,
-  ORIGIN_LABELS,
   PRODUCT_ORIGINS,
   resolveBatchExchangeRate,
   resolveCurrencyForOrigin,
@@ -78,6 +78,7 @@ export default function ProductModal({
   onSave,
   onClose,
 }) {
+  const { t } = useTranslation();
   const mode = product ? 'edit' : 'add';
   const [form, setForm] = useState(() => createInitialFormState(product, settings));
   const [fieldErrors, setFieldErrors] = useState({});
@@ -190,6 +191,7 @@ export default function ProductModal({
       mode,
       settings,
       existingProduct: product,
+      t,
     });
 
     if (!result.isValid) {
@@ -217,19 +219,17 @@ export default function ProductModal({
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div>
             <h2 id="product-modal-title" className="text-lg font-semibold text-slate-900">
-              {mode === 'edit' ? 'Edit Purchase Batch' : 'Add Purchase Batch'}
+              {mode === 'edit' ? t('productModal.editTitle') : t('productModal.addTitle')}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              {mode === 'edit'
-                ? 'Update batch details, stock availability, or extra costs.'
-                : 'Log a domestic or imported batch with snapshotted exchange rates.'}
+              {mode === 'edit' ? t('productModal.editSubtitle') : t('productModal.addSubtitle')}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            aria-label="Close modal"
+            aria-label={t('common.closeModal')}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -250,7 +250,7 @@ export default function ProductModal({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="product-name" className="block text-sm font-medium text-slate-700 mb-1.5">
-                Product Name <span className="text-rose-500">*</span>
+                {t('productModal.nameLabel')} <span className="text-rose-500">*</span>
               </label>
               <input
                 id="product-name"
@@ -259,7 +259,7 @@ export default function ProductModal({
                 value={form.name}
                 onChange={(e) => handleFieldChange('name', e.target.value)}
                 disabled={saving}
-                placeholder="e.g. Sony WH-1000XM5"
+                placeholder={t('productModal.namePlaceholder')}
                 className={`block w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs focus:outline-none focus:ring-2 ${
                   fieldErrors.name
                     ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/15'
@@ -271,7 +271,8 @@ export default function ProductModal({
 
             <div>
               <label htmlFor="product-category" className="block text-sm font-medium text-slate-700 mb-1.5">
-                Category / Variant <span className="text-xs font-normal text-slate-400">(optional)</span>
+                {t('productModal.categoryLabel')}{' '}
+                <span className="text-xs font-normal text-slate-400">{t('common.optional')}</span>
               </label>
               <input
                 id="product-category"
@@ -279,7 +280,7 @@ export default function ProductModal({
                 value={form.category}
                 onChange={(e) => handleFieldChange('category', e.target.value)}
                 disabled={saving}
-                placeholder="e.g. Audio / Midnight Blue"
+                placeholder={t('productModal.categoryPlaceholder')}
                 className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
               />
             </div>
@@ -287,7 +288,9 @@ export default function ProductModal({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <span className="block text-sm font-medium text-slate-700 mb-1.5">Origin</span>
+              <span className="block text-sm font-medium text-slate-700 mb-1.5">
+                {t('productModal.originLabel')}
+              </span>
               <div className="grid grid-cols-3 gap-2">
                 {PRODUCT_ORIGINS.map((code) => {
                   const active = form.origin === code;
@@ -310,12 +313,12 @@ export default function ProductModal({
                   );
                 })}
               </div>
-              <p className="mt-1 text-xs text-slate-500">{ORIGIN_LABELS[form.origin]}</p>
+              <p className="mt-1 text-xs text-slate-500">{t(`common.origins.${form.origin}`)}</p>
             </div>
 
             <div>
               <label htmlFor="purchased-at" className="block text-sm font-medium text-slate-700 mb-1.5">
-                Purchase Date
+                {t('productModal.purchaseDateLabel')}
               </label>
               <input
                 id="purchased-at"
@@ -341,7 +344,7 @@ export default function ProductModal({
                 htmlFor="quantity-purchased"
                 className="block text-sm font-medium text-slate-700 mb-1.5"
               >
-                Quantity Purchased <span className="text-rose-500">*</span>
+                {t('productModal.qtyPurchasedLabel')} <span className="text-rose-500">*</span>
               </label>
               <input
                 id="quantity-purchased"
@@ -362,9 +365,7 @@ export default function ProductModal({
                 <p className="mt-1 text-xs text-rose-600">{fieldErrors.quantity_purchased}</p>
               ) : (
                 mode === 'add' && (
-                  <p className="mt-1 text-xs text-slate-500">
-                    Initial available stock automatically matches quantity purchased.
-                  </p>
+                  <p className="mt-1 text-xs text-slate-500">{t('productModal.qtyAutoStockHint')}</p>
                 )
               )}
             </div>
@@ -375,7 +376,7 @@ export default function ProductModal({
                   htmlFor="quantity-available"
                   className="block text-sm font-medium text-slate-700 mb-1.5"
                 >
-                  Quantity Available in Stock
+                  {t('productModal.qtyAvailableLabel')}
                 </label>
                 <input
                   id="quantity-available"
@@ -397,7 +398,7 @@ export default function ProductModal({
                   <p className="mt-1 text-xs text-rose-600">{fieldErrors.quantity_available}</p>
                 ) : (
                   <p className="mt-1 text-xs text-slate-500 tabular-nums">
-                    Must be between 0 and {form.quantity_purchased || 0}.
+                    {t('productModal.qtyAvailableRangeHint', { max: form.quantity_purchased || 0 })}
                   </p>
                 )}
               </div>
@@ -411,7 +412,7 @@ export default function ProductModal({
                   htmlFor="purchase-currency"
                   className="block text-sm font-medium text-slate-700 mb-1.5"
                 >
-                  Purchase Currency
+                  {t('productModal.currencyLabel')}
                 </label>
                 <select
                   id="purchase-currency"
@@ -436,7 +437,8 @@ export default function ProductModal({
                   htmlFor="total-product-value"
                   className="block text-sm font-medium text-slate-700 mb-1.5"
                 >
-                  Total Batch Value ({form.purchase_currency}) <span className="text-rose-500">*</span>
+                  {t('productModal.totalBatchValueLabel', { currency: form.purchase_currency })}{' '}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <input
                   id="total-product-value"
@@ -465,10 +467,10 @@ export default function ProductModal({
                 <Lock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                 <span>
                   {fxInfo.source === 'brl'
-                    ? 'Domestic BRL currency (no FX conversion)'
+                    ? t('productModal.fxDomestic')
                     : fxInfo.source === 'preserved'
-                      ? 'Preserved historical FX snapshot'
-                      : 'Locked FX rate from Settings'}
+                      ? t('productModal.fxPreserved')
+                      : t('productModal.fxFromSettings')}
                 </span>
               </div>
               <span className="font-semibold text-slate-900 tabular-nums">
@@ -485,10 +487,10 @@ export default function ProductModal({
           {!isDomestic && (
             <div className="space-y-3">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Extra Batch Costs (BRL)</h3>
-                <p className="text-xs text-slate-500">
-                  Total batch fees added before dividing by quantity purchased.
-                </p>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  {t('productModal.extraCostsTitle')}
+                </h3>
+                <p className="text-xs text-slate-500">{t('productModal.extraCostsSubtitle')}</p>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -497,7 +499,7 @@ export default function ProductModal({
                     htmlFor="intl-shipping"
                     className="block text-xs font-medium text-slate-700 mb-1.5"
                   >
-                    International Shipping (R$)
+                    {t('productModal.intlShippingLabel')}
                   </label>
                   <input
                     id="intl-shipping"
@@ -524,7 +526,7 @@ export default function ProductModal({
                     htmlFor="import-tax"
                     className="block text-xs font-medium text-slate-700 mb-1.5"
                   >
-                    Import Tax (R$)
+                    {t('productModal.importTaxLabel')}
                   </label>
                   <input
                     id="import-tax"
@@ -551,7 +553,7 @@ export default function ProductModal({
                     htmlFor="commission-brl"
                     className="block text-xs font-medium text-slate-700 mb-1.5"
                   >
-                    Exporter Commission (R$)
+                    {t('productModal.commissionLabel')}
                   </label>
                   <input
                     id="commission-brl"
@@ -581,29 +583,29 @@ export default function ProductModal({
               <div className="flex items-center gap-2">
                 <Calculator className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                  Live Unit Cost &amp; Profit Simulator
+                  {t('productModal.simulatorTitle')}
                 </span>
               </div>
               <span className="text-xs text-slate-400 tabular-nums">
-                Total batch: {formatBRL(costPreview.totalBatchCostBrl)}
+                {t('productModal.totalBatch', { amount: formatBRL(costPreview.totalBatchCostBrl) })}
               </span>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
               <div className="rounded-lg bg-white/5 px-3 py-2.5">
-                <p className="text-slate-400">Product Cost (BRL)</p>
+                <p className="text-slate-400">{t('productModal.productCostBrl')}</p>
                 <p className="mt-1 text-sm font-semibold tabular-nums">
                   {formatBRL(costPreview.batchProductBrl)}
                 </p>
               </div>
               <div className="rounded-lg bg-white/5 px-3 py-2.5">
-                <p className="text-slate-400">Extra Costs (BRL)</p>
+                <p className="text-slate-400">{t('productModal.extraCostsBrl')}</p>
                 <p className="mt-1 text-sm font-semibold tabular-nums">
                   {isDomestic ? '—' : formatBRL(costPreview.extraCostsBrl)}
                 </p>
               </div>
               <div className="rounded-lg bg-emerald-500/15 ring-1 ring-emerald-400/30 px-3 py-2.5">
-                <p className="text-emerald-200">Unit Base Cost (BRL)</p>
+                <p className="text-emerald-200">{t('productModal.unitBaseCostBrl')}</p>
                 <p className="mt-1 text-base font-bold text-emerald-300 tabular-nums">
                   {formatBRL(costPreview.unitBaseCostBrl)}
                 </p>
@@ -616,8 +618,10 @@ export default function ProductModal({
                   htmlFor="suggested-price"
                   className="block text-xs font-medium text-slate-300 mb-1.5"
                 >
-                  Suggested Selling Price (R$){' '}
-                  <span className="text-slate-400 font-normal">(optional simulator)</span>
+                  {t('productModal.suggestedPriceLabel')}{' '}
+                  <span className="text-slate-400 font-normal">
+                    {t('productModal.suggestedPriceHint')}
+                  </span>
                 </label>
                 <input
                   id="suggested-price"
@@ -628,7 +632,7 @@ export default function ProductModal({
                   value={form.suggested_price_brl}
                   onChange={(e) => handleFieldChange('suggested_price_brl', e.target.value)}
                   disabled={saving}
-                  placeholder="Enter target unit price"
+                  placeholder={t('productModal.suggestedPricePlaceholder')}
                   className="block w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-slate-400 tabular-nums focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/20"
                 />
                 {fieldErrors.suggested_price_brl && (
@@ -637,7 +641,7 @@ export default function ProductModal({
               </div>
 
               <div className="rounded-lg bg-white/5 px-3.5 py-2.5">
-                <p className="text-xs text-slate-400">Estimated Unit Profit</p>
+                <p className="text-xs text-slate-400">{t('productModal.estimatedUnitProfit')}</p>
                 {simulator.hasSuggestedPrice ? (
                   <div className="mt-1 flex items-baseline justify-between gap-2">
                     <span
@@ -663,9 +667,7 @@ export default function ProductModal({
                     </span>
                   </div>
                 ) : (
-                  <p className="mt-1 text-xs text-slate-400">
-                    Enter a selling price to preview margin over base cost.
-                  </p>
+                  <p className="mt-1 text-xs text-slate-400">{t('productModal.simulatorEmpty')}</p>
                 )}
               </div>
             </div>
@@ -679,7 +681,7 @@ export default function ProductModal({
             disabled={saving}
             className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-100 disabled:opacity-50"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
@@ -688,7 +690,7 @@ export default function ProductModal({
             className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {mode === 'edit' ? 'Save Changes' : 'Create Batch'}
+            {mode === 'edit' ? t('common.saveChanges') : t('productModal.createBatch')}
           </button>
         </div>
       </div>

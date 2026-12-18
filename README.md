@@ -34,9 +34,14 @@ Small-scale importers sourcing inventory across **Brazil (`BR`)**, **Japan (`JP`
   - Splits the trip fee proportionally by total units shipped; unlinked sales clearly display `R$ 0,00` and a subtle `"No courier"` badge.
 - **Live Profit Dashboard:**
   - Real-time KPI summary cards (**Total Invested**, **Total Revenue**, **Net Profit (BRL)**, **Average Profit (%)**, **Inventory Value**) plus a **Recent Sales** ledger.
-- **Lazy-Loaded Excel (`.xlsx`) Import & Export:**
+- **Bilingual Internationalization (`EN` / `PT-BR`):**
+  - Full interface localization powered by `i18next` and `react-i18next` with structured `en.json` and `pt-BR.json` dictionaries using natural Brazilian Portuguese ledger terminology (`Motoboy`, `Custo Unitário Base`, `Lucro Líquido`, `Código de Rastreio`, `Sem motoboy`).
+  - Automatic language detection (`localStorage` preference → browser `navigator.language` starting with `pt` → `pt-BR`, otherwise `en`), synced with `document.documentElement.lang` and locale-aware date/number formatting.
+  - Compact `PT | EN` segmented language switcher available in both the Login screen and the main navigation (desktop sidebar and mobile top bar/drawer).
+- **Lazy-Loaded Bilingual Excel (`.xlsx`) Import & Export:**
   - Export the entire ledger into a 3-tab workbook (`Products`, `Sales`, `Deliveries`) with computed metrics.
   - Download a ready-to-use Products `.xlsx` template and import batches through a validation preview modal before committing valid rows to Postgres.
+  - Accepts both English and Portuguese (including accented) column headers via Unicode diacritic normalization (`NFD`), so switching UI languages never breaks spreadsheet imports.
 
 ---
 
@@ -95,6 +100,7 @@ profit_pct     = total_cost_brl > 0 ? (profit_brl / total_cost_brl) * 100 : 0
 | Layer | Technology |
 |---|---|
 | **Frontend** | React 19, Vite, JavaScript (ES Modules), Tailwind CSS v4, React Router v7 |
+| **Internationalization** | `i18next`, `react-i18next` (`en` & `pt-BR` with `localStorage` persistence & `navigator.language` fallback) |
 | **Icons & Spreadsheets** | Lucide React, SheetJS (`xlsx`, dynamically code-split on demand) |
 | **Backend & Database** | Supabase (PostgreSQL 17, Row Level Security, PL/pgSQL RPCs & Triggers, Email/Password Auth) |
 | **Testing** | Vitest |

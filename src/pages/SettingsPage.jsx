@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
   CheckCircle2,
@@ -24,6 +25,7 @@ function buildFormFromSettings(settings) {
 }
 
 export default function SettingsPage() {
+  const { t } = useTranslation();
   const { settings, loading, saving, error, refreshSettings, updateSettings } = useSettings();
 
   const [form, setForm] = useState(() => buildFormFromSettings(settings));
@@ -66,7 +68,7 @@ export default function SettingsPage() {
     setSubmitError('');
     setSaveSuccess(false);
 
-    const { errors, isValid } = validateSettingsValues(form);
+    const { errors, isValid } = validateSettingsValues(form, t);
     if (!isValid) {
       setFieldErrors(errors);
       return;
@@ -75,7 +77,7 @@ export default function SettingsPage() {
     setFieldErrors({});
     const { error: saveErr } = await updateSettings(form);
     if (saveErr) {
-      setSubmitError(saveErr.message || 'Unable to save settings. Please try again.');
+      setSubmitError(saveErr.message || t('settings.saveError'));
       return;
     }
 
@@ -86,10 +88,10 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Settings</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Manage locked exchange rates and default operational fees for future purchase batches and courier trips.
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            {t('settings.title')}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">{t('settings.subtitle')}</p>
         </div>
 
         <button
@@ -103,7 +105,7 @@ export default function SettingsPage() {
           className="inline-flex w-fit items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          Refresh
+          {t('common.refresh')}
         </button>
       </div>
 
@@ -111,10 +113,11 @@ export default function SettingsPage() {
       <div className="flex items-start gap-3 rounded-xl border border-indigo-200/80 bg-indigo-50/70 px-4 py-3.5 text-sm text-indigo-950">
         <Info className="h-5 w-5 shrink-0 text-indigo-600 mt-0.5" aria-hidden="true" />
         <div>
-          <p className="font-semibold text-indigo-950">Locked exchange rates protect past records</p>
+          <p className="font-semibold text-indigo-950">{t('settings.calloutTitle')}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-indigo-800">
-            Rates stay fixed until you update them here. Changes only apply to{' '}
-            <span className="font-semibold">future purchase batches</span> and never recalculate or alter previously recorded batches or historical profit margins.
+            {t('settings.calloutBodyStart')}
+            <span className="font-semibold">{t('settings.calloutBodyBold')}</span>
+            {t('settings.calloutBodyEnd')}
           </p>
         </div>
       </div>
@@ -135,14 +138,14 @@ export default function SettingsPage() {
           className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" aria-hidden="true" />
-          <span>Settings saved. Updated exchange rates and default fees will apply to future records.</span>
+          <span>{t('settings.saveSuccess')}</span>
         </div>
       )}
 
       {loading ? (
         <div className="flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white py-16 text-sm text-slate-500 shadow-xs">
           <Loader2 className="h-5 w-5 animate-spin text-slate-600" aria-hidden="true" />
-          <span>Loading workspace settings…</span>
+          <span>{t('settings.loading')}</span>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6" noValidate>
@@ -154,15 +157,15 @@ export default function SettingsPage() {
                   <Coins className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900">Locked Exchange Rates</h2>
-                  <p className="text-xs text-slate-500">
-                    Fixed conversion rates to Brazilian Real (BRL) snapshotted at batch creation.
-                  </p>
+                  <h2 className="text-base font-semibold text-slate-900">
+                    {t('settings.fxSectionTitle')}
+                  </h2>
+                  <p className="text-xs text-slate-500">{t('settings.fxSectionSubtitle')}</p>
                 </div>
               </div>
               {settings.updated_at && (
                 <span className="hidden sm:inline-flex text-xs text-slate-400">
-                  Last saved {formatDate(settings.updated_at)}
+                  {t('settings.lastSaved', { date: formatDate(settings.updated_at) })}
                 </span>
               )}
             </div>
@@ -289,11 +292,9 @@ export default function SettingsPage() {
               </div>
               <div>
                 <h2 className="text-base font-semibold text-slate-900">
-                  Default Operational Fees (BRL)
+                  {t('settings.feesSectionTitle')}
                 </h2>
-                <p className="text-xs text-slate-500">
-                  Pre-filled defaults when logging international purchase batches or courier trips.
-                </p>
+                <p className="text-xs text-slate-500">{t('settings.feesSectionSubtitle')}</p>
               </div>
             </div>
 
@@ -304,7 +305,7 @@ export default function SettingsPage() {
                   htmlFor="default_commission_brl"
                   className="block text-sm font-medium text-slate-700 mb-1.5"
                 >
-                  Default Exporter Commission (BRL)
+                  {t('settings.defaultCommissionLabel')}
                 </label>
                 <div className="relative">
                   <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">
@@ -330,7 +331,9 @@ export default function SettingsPage() {
                   <p className="mt-1.5 text-xs text-rose-600">{fieldErrors.default_commission_brl}</p>
                 ) : (
                   <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
-                    Pre-filled on JP and CN batches ({formatBRL(form.default_commission_brl)}). Ignored for BR origin.
+                    {t('settings.defaultCommissionHint', {
+                      amount: formatBRL(form.default_commission_brl),
+                    })}
                   </p>
                 )}
               </div>
@@ -341,7 +344,7 @@ export default function SettingsPage() {
                   htmlFor="default_delivery_fee_brl"
                   className="block text-sm font-medium text-slate-700 mb-1.5"
                 >
-                  Default Courier Delivery Fee (BRL)
+                  {t('settings.defaultDeliveryFeeLabel')}
                 </label>
                 <div className="relative">
                   <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">
@@ -369,7 +372,9 @@ export default function SettingsPage() {
                   </p>
                 ) : (
                   <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
-                    Pre-filled on new post-office courier trips ({formatBRL(form.default_delivery_fee_brl)}, editable per trip).
+                    {t('settings.defaultDeliveryFeeHint', {
+                      amount: formatBRL(form.default_delivery_fee_brl),
+                    })}
                   </p>
                 )}
               </div>
@@ -384,7 +389,7 @@ export default function SettingsPage() {
               className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              Reset Changes
+              {t('settings.resetChanges')}
             </button>
 
             <button
@@ -395,12 +400,12 @@ export default function SettingsPage() {
               {saving ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Saving…
+                  {t('settings.saving')}
                 </>
               ) : (
                 <>
                   <Save className="h-4 w-4" aria-hidden="true" />
-                  Save Settings
+                  {t('settings.saveSettings')}
                 </>
               )}
             </button>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
   Boxes,
@@ -21,6 +22,7 @@ import { formatBRL, formatDate, formatInteger } from '../lib/format';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export default function DeliveriesPage() {
+  const { t } = useTranslation();
   const { settings } = useSettings();
 
   const [deliveries, setDeliveries] = useState([]);
@@ -71,11 +73,11 @@ export default function DeliveriesPage() {
       setDeliveries(deliveriesRes.data || []);
       setSales(salesRes.data || []);
     } catch (err) {
-      setLoadError(err?.message || 'Unable to load courier deliveries.');
+      setLoadError(err?.message || t('deliveries.loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchData();
@@ -125,12 +127,12 @@ export default function DeliveriesPage() {
       setEditingDelivery(null);
       setStatusMessage(
         rpcParams.p_delivery_id
-          ? `Updated courier delivery (${linkedCount} linked sale${linkedCount === 1 ? '' : 's'}).`
-          : `Created courier delivery with ${linkedCount} linked sale${linkedCount === 1 ? '' : 's'}.`,
+          ? t('deliveries.updatedSuccess', { count: linkedCount })
+          : t('deliveries.createdSuccess', { count: linkedCount }),
       );
       await fetchData();
     } catch (err) {
-      setSaveError(err?.message || 'Unable to save courier delivery. Please try again.');
+      setSaveError(err?.message || t('deliveries.saveError'));
     } finally {
       setSaving(false);
     }
@@ -154,12 +156,12 @@ export default function DeliveriesPage() {
       setDeletingDelivery(null);
       setStatusMessage(
         unlinkedCount > 0
-          ? `Deleted courier delivery and unlinked ${unlinkedCount} sale${unlinkedCount === 1 ? '' : 's'} back to No courier (R$ 0,00).`
-          : 'Deleted courier delivery.',
+          ? t('deliveries.deletedUnlinkedSuccess', { count: unlinkedCount })
+          : t('deliveries.deletedSuccess'),
       );
       await fetchData();
     } catch (err) {
-      setDeleteError(err?.message || 'Unable to delete courier delivery.');
+      setDeleteError(err?.message || t('deliveries.deleteError'));
     } finally {
       setDeleting(false);
     }
@@ -171,11 +173,9 @@ export default function DeliveriesPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Courier Deliveries
+            {t('deliveries.title')}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Group multiple sales into one post-office courier trip and allocate fees proportionally by item units.
-          </p>
+          <p className="mt-1 text-sm text-slate-500">{t('deliveries.subtitle')}</p>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -189,7 +189,7 @@ export default function DeliveriesPage() {
             className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            Refresh
+            {t('common.refresh')}
           </button>
 
           <button
@@ -198,17 +198,17 @@ export default function DeliveriesPage() {
             className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            New Delivery Trip
+            {t('deliveries.newTrip')}
           </button>
         </div>
       </div>
 
       {/* Summary Strip */}
-      <section aria-label="Courier deliveries summary" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label={t('deliveries.summaryAria')} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Total Trips
+              {t('deliveries.summary.totalTrips')}
             </p>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
               <Truck className="h-4 w-4" aria-hidden="true" />
@@ -218,14 +218,16 @@ export default function DeliveriesPage() {
             {formatInteger(summary.totalTrips)}
           </p>
           <p className="mt-1 text-xs text-slate-500 tabular-nums">
-            Default fee: {formatBRL(settings?.default_delivery_fee_brl ?? 30)}
+            {t('deliveries.summary.defaultFee', {
+              amount: formatBRL(settings?.default_delivery_fee_brl ?? 30),
+            })}
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Total Courier Spend
+              {t('deliveries.summary.totalSpend')}
             </p>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
               <CircleDollarSign className="h-4 w-4" aria-hidden="true" />
@@ -234,13 +236,13 @@ export default function DeliveriesPage() {
           <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
             {formatBRL(summary.totalSpendBrl)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Combined post-office courier fees</p>
+          <p className="mt-1 text-xs text-slate-500">{t('deliveries.summary.combinedFees')}</p>
         </div>
 
         <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Linked Sales
+              {t('deliveries.summary.linkedSales')}
             </p>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
               <ShoppingBag className="h-4 w-4" aria-hidden="true" />
@@ -250,14 +252,14 @@ export default function DeliveriesPage() {
             {formatInteger(summary.totalLinkedSales)}
           </p>
           <p className="mt-1 text-xs text-slate-500 tabular-nums">
-            {formatInteger(unlinkedSalesCount)} sale{unlinkedSalesCount === 1 ? '' : 's'} currently unlinked
+            {t('deliveries.summary.unlinkedSales', { count: unlinkedSalesCount })}
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Avg Cost / Unit
+              {t('deliveries.summary.avgCostPerUnit')}
             </p>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
               <Boxes className="h-4 w-4" aria-hidden="true" />
@@ -267,8 +269,7 @@ export default function DeliveriesPage() {
             {formatBRL(summary.avgCostPerUnitBrl)}
           </p>
           <p className="mt-1 text-xs text-slate-500 tabular-nums">
-            Across {formatInteger(summary.totalUnitsShipped)} shipped unit
-            {summary.totalUnitsShipped === 1 ? '' : 's'}
+            {t('deliveries.summary.shippedUnits', { count: summary.totalUnitsShipped })}
           </p>
         </div>
       </section>
@@ -295,7 +296,7 @@ export default function DeliveriesPage() {
           <button
             type="button"
             onClick={() => setStatusMessage('')}
-            aria-label="Dismiss notification"
+            aria-label={t('common.dismissNotification')}
             className="rounded-md p-1 text-emerald-700 hover:bg-emerald-100"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -307,7 +308,7 @@ export default function DeliveriesPage() {
       {loading ? (
         <div className="flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white py-16 text-sm text-slate-500 shadow-xs">
           <Loader2 className="h-5 w-5 animate-spin text-slate-600" aria-hidden="true" />
-          <span>Loading courier deliveries…</span>
+          <span>{t('deliveries.loading')}</span>
         </div>
       ) : enrichedDeliveries.length === 0 ? (
         <section className="rounded-xl border border-slate-200/90 bg-white px-6 py-16 text-center shadow-xs">
@@ -315,10 +316,10 @@ export default function DeliveriesPage() {
             <Truck className="h-6 w-6" aria-hidden="true" />
           </div>
           <h2 className="mt-4 text-base font-semibold text-slate-900">
-            No courier deliveries recorded yet
+            {t('deliveries.emptyTitle')}
           </h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-            Log a courier trip to split a shared post-office delivery fee across one or more customer sales by item units.
+            {t('deliveries.emptyDescription')}
           </p>
           <button
             type="button"
@@ -326,7 +327,7 @@ export default function DeliveriesPage() {
             className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Record First Delivery
+            {t('deliveries.recordFirst')}
           </button>
         </section>
       ) : (
@@ -348,7 +349,7 @@ export default function DeliveriesPage() {
                         {formatDate(delivery.delivery_date)}
                       </h2>
                       <span className="inline-flex items-center rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-800 ring-1 ring-inset ring-slate-200 tabular-nums">
-                        Fee: {formatBRL(delivery.feeBrl)}
+                        {t('deliveries.feeBadge', { amount: formatBRL(delivery.feeBrl) })}
                       </span>
                     </div>
                     {delivery.notes && (
@@ -360,19 +361,19 @@ export default function DeliveriesPage() {
                 <div className="flex flex-wrap items-center gap-4 sm:gap-5">
                   <div className="flex items-center gap-4 text-xs tabular-nums">
                     <div>
-                      <p className="text-slate-400">Sales</p>
+                      <p className="text-slate-400">{t('deliveries.salesLabel')}</p>
                       <p className="font-semibold text-slate-900">
                         {formatInteger(delivery.linkedSalesCount)}
                       </p>
                     </div>
                     <div>
-                      <p className="text-slate-400">Total Units</p>
+                      <p className="text-slate-400">{t('deliveries.totalUnitsLabel')}</p>
                       <p className="font-semibold text-slate-900">
                         {formatInteger(delivery.totalUnits)}
                       </p>
                     </div>
                     <div>
-                      <p className="text-slate-400">Cost / Unit</p>
+                      <p className="text-slate-400">{t('deliveries.costPerUnitLabel')}</p>
                       <p className="font-semibold text-emerald-700">
                         {formatBRL(delivery.costPerUnitBrl)}
                       </p>
@@ -383,8 +384,8 @@ export default function DeliveriesPage() {
                     <button
                       type="button"
                       onClick={() => openEditModal(delivery)}
-                      aria-label={`Edit delivery from ${delivery.delivery_date}`}
-                      title="Edit delivery and linked sales"
+                      aria-label={t('deliveries.editAria', { date: delivery.delivery_date })}
+                      title={t('deliveries.editTitle')}
                       className="rounded-lg p-1.5 text-slate-500 transition hover:bg-white hover:text-slate-900"
                     >
                       <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -396,8 +397,8 @@ export default function DeliveriesPage() {
                         setStatusMessage('');
                         setDeletingDelivery(delivery);
                       }}
-                      aria-label={`Delete delivery from ${delivery.delivery_date}`}
-                      title="Delete delivery"
+                      aria-label={t('deliveries.deleteAria', { date: delivery.delivery_date })}
+                      title={t('deliveries.deleteTitle')}
                       className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -409,18 +410,18 @@ export default function DeliveriesPage() {
               {/* Linked Sales Breakdown */}
               {delivery.linkedSales.length === 0 ? (
                 <div className="px-5 py-5 text-xs text-slate-500">
-                  No sales linked to this courier trip yet. Click Edit to assign one or more sales.
+                  {t('deliveries.noLinkedSales')}
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-slate-100 text-left text-xs">
                     <thead className="bg-white text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                       <tr>
-                        <th scope="col" className="px-5 py-2.5">Sale Date</th>
-                        <th scope="col" className="px-4 py-2.5">Customer</th>
-                        <th scope="col" className="px-4 py-2.5">Items</th>
-                        <th scope="col" className="px-4 py-2.5 text-right">Units in Sale</th>
-                        <th scope="col" className="px-5 py-2.5 text-right">Courier Share</th>
+                        <th scope="col" className="px-5 py-2.5">{t('deliveries.columns.saleDate')}</th>
+                        <th scope="col" className="px-4 py-2.5">{t('deliveries.columns.customer')}</th>
+                        <th scope="col" className="px-4 py-2.5">{t('deliveries.columns.items')}</th>
+                        <th scope="col" className="px-4 py-2.5 text-right">{t('deliveries.columns.unitsInSale')}</th>
+                        <th scope="col" className="px-5 py-2.5 text-right">{t('deliveries.columns.courierShare')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 bg-white">
@@ -435,19 +436,21 @@ export default function DeliveriesPage() {
                             </td>
                             <td className="px-4 py-3 whitespace-nowrap text-slate-900 font-medium">
                               {sale.customer_name || (
-                                <span className="font-normal text-slate-400">Unspecified</span>
+                                <span className="font-normal text-slate-400">
+                                  {t('common.unspecified')}
+                                </span>
                               )}
                             </td>
                             <td className="px-4 py-3 text-slate-600">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 {isBundle && (
                                   <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
-                                    Bundle
+                                    {t('common.bundle')}
                                   </span>
                                 )}
                                 <span>
                                   {items
-                                    .map((i) => `${i.products?.name || 'Product'} ×${i.quantity}`)
+                                    .map((i) => `${i.products?.name || t('common.product')} ×${i.quantity}`)
                                     .join(', ')}
                                 </span>
                               </div>
@@ -483,13 +486,17 @@ export default function DeliveriesPage() {
 
       <ConfirmModal
         open={Boolean(deletingDelivery)}
-        title="Delete courier delivery?"
+        title={t('deliveries.deleteModal.title')}
         description={
           deletingDelivery
-            ? `Delete the courier trip from ${formatDate(deletingDelivery.delivery_date)} (${formatBRL(deletingDelivery.feeBrl)})? Any linked sales (${deletingDelivery.linkedSalesCount}) will be unlinked and reset to R$ 0,00 ("No courier").`
+            ? t('deliveries.deleteModal.description', {
+                date: formatDate(deletingDelivery.delivery_date),
+                fee: formatBRL(deletingDelivery.feeBrl),
+                count: deletingDelivery.linkedSalesCount,
+              })
             : ''
         }
-        confirmLabel="Delete Delivery"
+        confirmLabel={t('deliveries.deleteModal.confirm')}
         loading={deleting}
         error={deleteError}
         onConfirm={handleConfirmDelete}

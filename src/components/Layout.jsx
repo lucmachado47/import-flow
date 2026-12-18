@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -12,29 +13,27 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import LanguageSwitcher from './LanguageSwitcher';
 
 const NAV_ITEMS = [
-  { label: 'Dashboard', to: '/', icon: LayoutDashboard, end: true },
-  { label: 'Products', to: '/products', icon: Package },
-  { label: 'Sales', to: '/sales', icon: ShoppingBag },
-  { label: 'Deliveries', to: '/deliveries', icon: Truck },
-  { label: 'Settings', to: '/settings', icon: Settings },
+  { labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard, end: true },
+  { labelKey: 'nav.products', to: '/products', icon: Package },
+  { labelKey: 'nav.sales', to: '/sales', icon: ShoppingBag },
+  { labelKey: 'nav.deliveries', to: '/deliveries', icon: Truck },
+  { labelKey: 'nav.settings', to: '/settings', icon: Settings },
 ];
 
-function getActivePageTitle(pathname) {
-  const match = NAV_ITEMS.find((item) =>
-    item.end ? pathname === item.to : pathname.startsWith(item.to),
-  );
-  return match?.label || 'Import Flow';
-}
-
 export default function Layout() {
+  const { t } = useTranslation();
   const { user, signOut } = useAuth();
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
-  const pageTitle = getActivePageTitle(location.pathname);
+  const activeNavItem = NAV_ITEMS.find((item) =>
+    item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
+  );
+  const pageTitle = activeNavItem ? t(activeNavItem.labelKey) : t('app.name');
 
   useEffect(() => {
     setMobileNavOpen(false);
@@ -52,6 +51,7 @@ export default function Layout() {
   }, [mobileNavOpen]);
 
   async function handleSignOut() {
+    if (signingOut) return;
     setSigningOut(true);
     try {
       await signOut();
@@ -62,49 +62,57 @@ export default function Layout() {
 
   function renderNavLinks() {
     return (
-      <nav aria-label="Main navigation" className="flex-1 space-y-1 px-3 py-4">
-        {NAV_ITEMS.map(({ label, to, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              [
-                'group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-                isActive
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-              ].join(' ')
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <Icon
-                  className={[
-                    'h-4 w-4 shrink-0 transition-colors',
-                    isActive ? 'text-emerald-400' : 'text-slate-400 group-hover:text-slate-600',
-                  ].join(' ')}
-                  aria-hidden="true"
-                />
-                <span>{label}</span>
-              </>
-            )}
-          </NavLink>
-        ))}
+      <nav className="flex-1 space-y-1 px-3 py-4" aria-label={t('nav.navigationMenu')}>
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                [
+                  'group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                  isActive
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                ].join(' ')
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      isActive ? 'text-emerald-400' : 'text-slate-400 group-hover:text-slate-700'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>{t(item.labelKey)}</span>
+                </>
+              )}
+            </NavLink>
+          );
+        })}
       </nav>
     );
   }
 
   function renderAccountFooter() {
     return (
-      <div className="border-t border-slate-200 p-4">
-        <div className="mb-3 rounded-lg bg-slate-50 px-3 py-2.5 ring-1 ring-slate-200/70">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Signed in as
-          </p>
-          <p className="mt-0.5 truncate text-xs font-medium text-slate-800" title={user?.email || ''}>
-            {user?.email || 'Admin'}
-          </p>
+      <div className="border-t border-slate-200 p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2.5">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              {t('nav.signedInAs')}
+            </p>
+            <p
+              className="mt-0.5 truncate text-xs font-medium text-slate-800"
+              title={user?.email || ''}
+            >
+              {user?.email || t('nav.adminFallback')}
+            </p>
+          </div>
+          <LanguageSwitcher className="shrink-0" />
         </div>
 
         <button
@@ -118,7 +126,7 @@ export default function Layout() {
           ) : (
             <LogOut className="h-4 w-4 text-slate-500" aria-hidden="true" />
           )}
-          <span>{signingOut ? 'Signing out…' : 'Sign Out'}</span>
+          <span>{signingOut ? t('nav.signingOut') : t('nav.signOut')}</span>
         </button>
       </div>
     );
@@ -134,9 +142,9 @@ export default function Layout() {
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold tracking-tight text-slate-900">
-              Import Flow
+              {t('app.name')}
             </p>
-            <p className="truncate text-xs text-slate-500">Import Ledger</p>
+            <p className="truncate text-xs text-slate-500">{t('app.subtitle')}</p>
           </div>
         </div>
 
@@ -146,7 +154,12 @@ export default function Layout() {
 
       {/* Mobile Navigation Drawer */}
       {mobileNavOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+        <div
+          className="fixed inset-0 z-50 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('nav.navigationMenu')}
+        >
           <div
             className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"
             onClick={() => setMobileNavOpen(false)}
@@ -158,14 +171,16 @@ export default function Layout() {
                   <Package className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold tracking-tight text-slate-900">Import Flow</p>
-                  <p className="text-xs text-slate-500">Import Ledger</p>
+                  <p className="text-sm font-semibold tracking-tight text-slate-900">
+                    {t('app.name')}
+                  </p>
+                  <p className="text-xs text-slate-500">{t('app.subtitle')}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
-                aria-label="Close navigation menu"
+                aria-label={t('nav.closeMenu')}
                 className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
@@ -181,12 +196,12 @@ export default function Layout() {
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
         {/* Mobile Top Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-4 backdrop-blur lg:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              aria-label="Open navigation menu"
+              aria-label={t('nav.openMenu')}
               className="rounded-lg p-2 -ml-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
@@ -199,9 +214,9 @@ export default function Layout() {
             </div>
           </div>
 
-          <span className="max-w-[140px] truncate text-xs text-slate-500" title={user?.email || ''}>
-            {user?.email || ''}
-          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <LanguageSwitcher />
+          </div>
         </header>
 
         <main className="flex-1">

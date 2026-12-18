@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { CORREIOS_TRACKING_URL } from '../lib/saleHelpers';
 
@@ -20,6 +21,7 @@ async function copyTextToClipboard(text) {
 }
 
 export default function TrackingActions({ trackingCode, compact = false }) {
+  const { t } = useTranslation();
   const code = String(trackingCode || '').trim();
   const [copied, setCopied] = useState(false);
   const timerRef = useRef(null);
@@ -61,8 +63,8 @@ export default function TrackingActions({ trackingCode, compact = false }) {
         <button
           type="button"
           onClick={handleCopy}
-          aria-label={`Copy tracking code ${code}`}
-          title="Copy tracking code"
+          aria-label={t('tracking.copyAria', { code })}
+          title={t('tracking.copyTitle')}
           className={[
             'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition',
             copied
@@ -73,12 +75,12 @@ export default function TrackingActions({ trackingCode, compact = false }) {
           {copied ? (
             <>
               <Check className="h-3 w-3" aria-hidden="true" />
-              Copied
+              {t('tracking.copied')}
             </>
           ) : (
             <>
               <Copy className="h-3 w-3" aria-hidden="true" />
-              Copy
+              {t('tracking.copy')}
             </>
           )}
         </button>
@@ -87,11 +89,11 @@ export default function TrackingActions({ trackingCode, compact = false }) {
           href={CORREIOS_TRACKING_URL}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Open Correios tracking for ${code}`}
-          title="Track on Correios"
+          aria-label={t('tracking.correiosAria', { code })}
+          title={t('tracking.correiosTitle')}
           className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-indigo-700 transition hover:border-indigo-200 hover:bg-indigo-50"
         >
-          Correios
+          {t('tracking.correios')}
           <ExternalLink className="h-3 w-3" aria-hidden="true" />
         </a>
       </div>

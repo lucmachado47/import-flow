@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
   Calculator,
@@ -43,11 +44,11 @@ function createInitialForm(delivery, sales, settings) {
   };
 }
 
-function formatSaleItemsSummary(sale) {
+function formatSaleItemsSummary(sale, t) {
   const items = sale?.sale_items || [];
-  if (items.length === 0) return 'No items';
+  if (items.length === 0) return t('common.noItems');
   return items
-    .map((item) => `${item.products?.name || 'Product'} ×${item.quantity}`)
+    .map((item) => `${item.products?.name || t('common.product')} ×${item.quantity}`)
     .join(', ');
 }
 
@@ -61,6 +62,7 @@ export default function DeliveryModal({
   onSave,
   onClose,
 }) {
+  const { t } = useTranslation();
   const mode = delivery ? 'edit' : 'add';
   const [form, setForm] = useState(() => createInitialForm(delivery, sales, settings));
   const [fieldErrors, setFieldErrors] = useState({});
@@ -95,10 +97,10 @@ export default function DeliveryModal({
     return selectableSales.filter((sale) => {
       const customer = String(sale.customer_name || '').toLowerCase();
       const tracking = String(sale.tracking_code || '').toLowerCase();
-      const itemsText = formatSaleItemsSummary(sale).toLowerCase();
+      const itemsText = formatSaleItemsSummary(sale, t).toLowerCase();
       return customer.includes(q) || tracking.includes(q) || itemsText.includes(q);
     });
-  }, [selectableSales, saleSearch]);
+  }, [selectableSales, saleSearch, t]);
 
   const selectedSaleIdsSet = useMemo(() => new Set(form.sale_ids), [form.sale_ids]);
 
@@ -154,6 +156,7 @@ export default function DeliveryModal({
     event.preventDefault();
     const result = validateDeliveryPayload(form, {
       editingDeliveryId: delivery?.id ?? null,
+      t,
     });
 
     if (!result.isValid) {
@@ -186,18 +189,16 @@ export default function DeliveryModal({
             </div>
             <div>
               <h2 id="delivery-modal-title" className="text-lg font-semibold text-slate-900">
-                {mode === 'edit' ? 'Edit Courier Delivery' : 'Record Courier Delivery'}
+                {mode === 'edit' ? t('deliveryModal.editTitle') : t('deliveryModal.addTitle')}
               </h2>
-              <p className="text-xs text-slate-500">
-                Split one post-office courier fee across linked sales proportionally by item units.
-              </p>
+              <p className="text-xs text-slate-500">{t('deliveryModal.subtitle')}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            aria-label="Close modal"
+            aria-label={t('common.closeModal')}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -228,7 +229,7 @@ export default function DeliveryModal({
                 htmlFor="delivery-date"
                 className="block text-sm font-medium text-slate-700 mb-1.5"
               >
-                Delivery Date <span className="text-rose-500">*</span>
+                {t('deliveryModal.dateLabel')} <span className="text-rose-500">*</span>
               </label>
               <input
                 id="delivery-date"
@@ -252,7 +253,7 @@ export default function DeliveryModal({
                 htmlFor="delivery-fee"
                 className="block text-sm font-medium text-slate-700 mb-1.5"
               >
-                Total Courier Fee (R$) <span className="text-rose-500">*</span>
+                {t('deliveryModal.feeLabel')} <span className="text-rose-500">*</span>
               </label>
               <input
                 id="delivery-fee"
@@ -275,7 +276,9 @@ export default function DeliveryModal({
               ) : (
                 mode === 'add' && (
                   <p className="mt-1 text-xs text-slate-500">
-                    Pre-filled from Settings default ({formatBRL(settings?.default_delivery_fee_brl ?? 30)}).
+                    {t('deliveryModal.feeDefaultHint', {
+                      amount: formatBRL(settings?.default_delivery_fee_brl ?? 30),
+                    })}
                   </p>
                 )
               )}
@@ -285,7 +288,8 @@ export default function DeliveryModal({
           {/* Notes */}
           <div>
             <label htmlFor="delivery-notes" className="block text-sm font-medium text-slate-700 mb-1.5">
-              Notes <span className="text-xs font-normal text-slate-400">(optional)</span>
+              {t('deliveryModal.notesLabel')}{' '}
+              <span className="text-xs font-normal text-slate-400">{t('common.optional')}</span>
             </label>
             <input
               id="delivery-notes"
@@ -293,7 +297,7 @@ export default function DeliveryModal({
               value={form.notes}
               onChange={(e) => handleFieldChange('notes', e.target.value)}
               disabled={saving}
-              placeholder="e.g. Morning drop-off at Correios downtown"
+              placeholder={t('deliveryModal.notesPlaceholder')}
               className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
             />
           </div>
@@ -302,10 +306,10 @@ export default function DeliveryModal({
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Link Sales to This Trip</h3>
-                <p className="text-xs text-slate-500">
-                  Select one or more sales across any customers to share this courier fee.
-                </p>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  {t('deliveryModal.linkSalesTitle')}
+                </h3>
+                <p className="text-xs text-slate-500">{t('deliveryModal.linkSalesSubtitle')}</p>
               </div>
               {selectableSales.length > 0 && (
                 <div className="flex items-center gap-2 text-xs">
@@ -315,7 +319,7 @@ export default function DeliveryModal({
                     disabled={saving}
                     className="font-medium text-indigo-700 hover:text-indigo-900"
                   >
-                    Select all
+                    {t('deliveryModal.selectAll')}
                   </button>
                   <span className="text-slate-300">|</span>
                   <button
@@ -324,7 +328,7 @@ export default function DeliveryModal({
                     disabled={saving || form.sale_ids.length === 0}
                     className="font-medium text-slate-500 hover:text-slate-800 disabled:opacity-40"
                   >
-                    Clear
+                    {t('common.clear')}
                   </button>
                 </div>
               )}
@@ -340,7 +344,7 @@ export default function DeliveryModal({
                   type="search"
                   value={saleSearch}
                   onChange={(e) => setSaleSearch(e.target.value)}
-                  placeholder="Filter available sales by customer or product…"
+                  placeholder={t('deliveryModal.filterPlaceholder')}
                   className="block w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                 />
               </div>
@@ -348,11 +352,11 @@ export default function DeliveryModal({
 
             {selectableSales.length === 0 ? (
               <div className="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-xs text-slate-500">
-                No unlinked sales available right now. You can still save this trip and link sales later.
+                {t('deliveryModal.noUnlinkedSales')}
               </div>
             ) : visibleSelectableSales.length === 0 ? (
               <div className="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-5 text-center text-xs text-slate-500">
-                No available sales match &ldquo;{saleSearch}&rdquo;.
+                {t('deliveryModal.noSearchMatches', { query: saleSearch })}
               </div>
             ) : (
               <div className="max-h-60 overflow-y-auto space-y-2 pr-0.5">
@@ -391,14 +395,14 @@ export default function DeliveryModal({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                             <span className="text-xs font-semibold text-slate-900 truncate">
-                              {sale.customer_name || 'Unspecified customer'}
+                              {sale.customer_name || t('common.unspecifiedCustomer')}
                             </span>
                             <span className="text-[11px] text-slate-400 tabular-nums">
                               · {formatDate(sale.sale_date)}
                             </span>
                             {alreadyLinkedHere && (
                               <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
-                                Linked
+                                {t('common.linked')}
                               </span>
                             )}
                           </div>
@@ -408,14 +412,14 @@ export default function DeliveryModal({
                         </div>
 
                         <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                          <span className="truncate">{formatSaleItemsSummary(sale)}</span>
+                          <span className="truncate">{formatSaleItemsSummary(sale, t)}</span>
                           <div className="flex items-center gap-2 shrink-0 tabular-nums">
                             <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
-                              {formatInteger(units)} unit{units === 1 ? '' : 's'}
+                              {t('common.unit', { count: units })}
                             </span>
                             {checked && share !== null && (
                               <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                                Share: {formatBRL(share)}
+                                {t('deliveryModal.shareBadge', { amount: formatBRL(share) })}
                               </span>
                             )}
                           </div>
@@ -434,29 +438,29 @@ export default function DeliveryModal({
               <div className="flex items-center gap-2">
                 <Calculator className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                  Live Unit-Based Cost Split Preview
+                  {t('deliveryModal.previewTitle')}
                 </span>
               </div>
               <span className="text-xs text-slate-400 tabular-nums">
-                Fee: {formatBRL(splitPreview.feeBrl)}
+                {t('deliveryModal.previewFee', { amount: formatBRL(splitPreview.feeBrl) })}
               </span>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
               <div className="rounded-lg bg-white/5 px-3 py-2.5">
-                <p className="text-slate-400">Linked Sales</p>
+                <p className="text-slate-400">{t('deliveryModal.linkedSales')}</p>
                 <p className="mt-1 text-sm font-semibold tabular-nums">
                   {formatInteger(splitPreview.selectedSalesCount)}
                 </p>
               </div>
               <div className="rounded-lg bg-white/5 px-3 py-2.5">
-                <p className="text-slate-400">Total Units in Trip</p>
+                <p className="text-slate-400">{t('deliveryModal.totalUnitsInTrip')}</p>
                 <p className="mt-1 text-sm font-semibold tabular-nums">
                   {formatInteger(splitPreview.totalUnits)}
                 </p>
               </div>
               <div className="rounded-lg bg-emerald-500/15 ring-1 ring-emerald-400/30 px-3 py-2.5">
-                <p className="text-emerald-200">Cost per Unit</p>
+                <p className="text-emerald-200">{t('deliveryModal.costPerUnit')}</p>
                 <p className="mt-1 text-base font-bold text-emerald-300 tabular-nums">
                   {formatBRL(splitPreview.costPerUnitBrl)}
                 </p>
@@ -466,7 +470,7 @@ export default function DeliveryModal({
             {splitPreview.breakdown.length > 0 && (
               <div className="border-t border-white/10 pt-3 space-y-1.5">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-                  Per-Sale Courier Share
+                  {t('deliveryModal.perSaleShare')}
                 </p>
                 <ul className="space-y-1 text-xs">
                   {splitPreview.breakdown.map((row) => (
@@ -475,8 +479,8 @@ export default function DeliveryModal({
                       className="flex items-center justify-between gap-3 rounded-md bg-white/5 px-2.5 py-1.5 tabular-nums"
                     >
                       <span className="truncate text-slate-200">
-                        {row.customerName || 'Unspecified'} ({formatDate(row.saleDate)}) ·{' '}
-                        {formatInteger(row.unitsInSale)}u
+                        {row.customerName || t('common.unspecified')} ({formatDate(row.saleDate)}) ·{' '}
+                        {t('common.unitsShort', { count: formatInteger(row.unitsInSale) })}
                       </span>
                       <span className="font-semibold text-emerald-300 shrink-0">
                         {formatBRL(row.courierShareBrl)}
@@ -497,7 +501,7 @@ export default function DeliveryModal({
             disabled={saving}
             className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-100 disabled:opacity-50"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
@@ -506,7 +510,7 @@ export default function DeliveryModal({
             className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {mode === 'edit' ? 'Save Changes' : 'Create Delivery'}
+            {mode === 'edit' ? t('common.saveChanges') : t('deliveryModal.createDelivery')}
           </button>
         </div>
       </div>

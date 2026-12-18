@@ -80,37 +80,139 @@ export const DELIVERIES_EXPORT_HEADERS = Object.freeze([
 ]);
 
 const HEADER_ALIASES = Object.freeze({
+  // Name (EN & PT-BR)
   name: 'name',
   product_name: 'name',
   product: 'name',
+  nome: 'name',
+  nome_do_produto: 'name',
+  nome_produto: 'name',
+  produto: 'name',
+
+  // Category (EN & PT-BR)
   category: 'category',
   variant: 'category',
+  category_variant: 'category',
+  categoria: 'category',
+  variante: 'category',
+  categoria_variante: 'category',
+
+  // Origin (EN & PT-BR)
   origin: 'origin',
   country: 'origin',
+  origem: 'origin',
+  pais: 'origin',
+  pais_de_origem: 'origin',
+
+  // Purchase currency (EN & PT-BR)
   purchase_currency: 'purchase_currency',
   currency: 'purchase_currency',
+  moeda_de_compra: 'purchase_currency',
+  moeda_da_compra: 'purchase_currency',
+  moeda_compra: 'purchase_currency',
+  moeda: 'purchase_currency',
+
+  // Quantity purchased (EN & PT-BR)
   quantity_purchased: 'quantity_purchased',
   qty_purchased: 'quantity_purchased',
   quantity: 'quantity_purchased',
+  quantidade_comprada: 'quantity_purchased',
+  qtd_comprada: 'quantity_purchased',
+  qtde_comprada: 'quantity_purchased',
+  quantidade: 'quantity_purchased',
+
+  // Quantity available (EN & PT-BR)
   quantity_available: 'quantity_available',
   qty_available: 'quantity_available',
   stock: 'quantity_available',
+  quantidade_disponivel: 'quantity_available',
+  qtd_disponivel: 'quantity_available',
+  qtde_disponivel: 'quantity_available',
+  estoque_disponivel: 'quantity_available',
+  estoque: 'quantity_available',
+  disponivel: 'quantity_available',
+
+  // Total product value (EN & PT-BR)
   total_product_value: 'total_product_value',
   batch_value: 'total_product_value',
+  valor_total: 'total_product_value',
+  valor_total_dos_produtos: 'total_product_value',
+  valor_total_do_produto: 'total_product_value',
+  valor_total_produtos: 'total_product_value',
+  valor_total_do_lote: 'total_product_value',
+  valor_do_lote: 'total_product_value',
+  valor_lote: 'total_product_value',
+
+  // Exchange rate used (EN & PT-BR)
   exchange_rate_used: 'exchange_rate_used',
   exchange_rate: 'exchange_rate_used',
   fx_rate: 'exchange_rate_used',
+  taxa_de_cambio: 'exchange_rate_used',
+  taxa_de_cambio_usada: 'exchange_rate_used',
+  taxa_de_cambio_utilizada: 'exchange_rate_used',
+  taxa_cambio: 'exchange_rate_used',
+  cambio_usado: 'exchange_rate_used',
+  cambio: 'exchange_rate_used',
+  cotacao: 'exchange_rate_used',
+
+  // International shipping BRL (EN & PT-BR)
   intl_shipping_brl: 'intl_shipping_brl',
   intl_shipping: 'intl_shipping_brl',
   international_shipping_brl: 'intl_shipping_brl',
+  international_shipping: 'intl_shipping_brl',
+  frete_internacional_brl: 'intl_shipping_brl',
+  frete_internacional_r: 'intl_shipping_brl',
+  frete_internacional: 'intl_shipping_brl',
+  frete_intl_brl: 'intl_shipping_brl',
+  frete_intl: 'intl_shipping_brl',
+  frete: 'intl_shipping_brl',
+
+  // Import tax BRL (EN & PT-BR)
   import_tax_brl: 'import_tax_brl',
   import_tax: 'import_tax_brl',
+  imposto_de_importacao_brl: 'import_tax_brl',
+  imposto_de_importacao_r: 'import_tax_brl',
+  imposto_de_importacao: 'import_tax_brl',
+  imposto_importacao_brl: 'import_tax_brl',
+  imposto_importacao: 'import_tax_brl',
+  taxa_de_importacao_brl: 'import_tax_brl',
+  taxa_de_importacao: 'import_tax_brl',
+  taxa_importacao: 'import_tax_brl',
+  imposto_brl: 'import_tax_brl',
+  imposto: 'import_tax_brl',
+
+  // Commission BRL (EN & PT-BR)
   commission_brl: 'commission_brl',
   commission: 'commission_brl',
+  comissao_brl: 'commission_brl',
+  comissao_r: 'commission_brl',
+  comissao: 'commission_brl',
+  comissao_do_exportador_brl: 'commission_brl',
+  comissao_do_exportador_r: 'commission_brl',
+  comissao_do_exportador: 'commission_brl',
+  comissao_exportador_brl: 'commission_brl',
+  comissao_exportador: 'commission_brl',
+
+  // Suggested price BRL (EN & PT-BR)
   suggested_price_brl: 'suggested_price_brl',
   suggested_price: 'suggested_price_brl',
+  preco_sugerido_brl: 'suggested_price_brl',
+  preco_sugerido_r: 'suggested_price_brl',
+  preco_sugerido: 'suggested_price_brl',
+  preco_sugerido_de_venda_brl: 'suggested_price_brl',
+  preco_sugerido_de_venda_r: 'suggested_price_brl',
+  preco_sugerido_de_venda: 'suggested_price_brl',
+  preco_de_venda_sugerido_brl: 'suggested_price_brl',
+  preco_de_venda_sugerido: 'suggested_price_brl',
+  preco_venda_sugerido: 'suggested_price_brl',
+
+  // Purchased at (EN & PT-BR)
   purchased_at: 'purchased_at',
   purchase_date: 'purchased_at',
+  data_da_compra: 'purchased_at',
+  data_de_compra: 'purchased_at',
+  data_compra: 'purchased_at',
+  comprado_em: 'purchased_at',
 });
 
 async function loadXlsx() {
@@ -128,11 +230,13 @@ function isBlankValue(value) {
   return value === null || value === undefined || String(value).trim() === '';
 }
 
-function normalizeHeaderKey(rawKey) {
+export function normalizeHeaderKey(rawKey) {
   const normalized = String(rawKey ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .trim()
     .toLowerCase()
-    .replace(/[\s.-]+/g, '_')
+    .replace(/[\s./-]+/g, '_')
     .replace(/[^a-z0-9_]/g, '')
     .replace(/_+/g, '_')
     .replace(/^_|_$/g, '');
@@ -173,14 +277,19 @@ function formatUtcISODate(date) {
   return `${y}-${m}-${d}`;
 }
 
-export function parseExcelDateToISO(raw, defaultDate = getTodayISODate()) {
+export function parseExcelDateToISO(raw, defaultDate = getTodayISODate(), t = null) {
+  const msg = (key, fallback, params) => (typeof t === 'function' ? t(key, params) : fallback);
+
   if (isBlankValue(raw)) {
     return { value: defaultDate, error: null };
   }
 
   if (raw instanceof Date) {
     if (Number.isNaN(raw.getTime())) {
-      return { value: null, error: 'purchased_at must be a valid date (YYYY-MM-DD).' };
+      return {
+        value: null,
+        error: msg('validation.excel.dateInvalid', 'purchased_at must be a valid date (YYYY-MM-DD).'),
+      };
     }
     return { value: formatUtcISODate(raw), error: null };
   }
@@ -195,7 +304,13 @@ export function parseExcelDateToISO(raw, defaultDate = getTodayISODate()) {
   if (numericSerial !== null) {
     const serialInt = Math.floor(numericSerial);
     if (!Number.isFinite(numericSerial) || serialInt < 1 || serialInt > 2958465) {
-      return { value: null, error: 'purchased_at contains an invalid Excel date serial.' };
+      return {
+        value: null,
+        error: msg(
+          'validation.excel.dateInvalidSerial',
+          'purchased_at contains an invalid Excel date serial.',
+        ),
+      };
     }
     // Excel 1900 date system includes the historical Lotus 1-2-3 leap day bug (day 60 = 1900-02-29).
     const epochMs = serialInt >= 60 ? Date.UTC(1899, 11, 30) : Date.UTC(1899, 11, 31);
@@ -210,7 +325,14 @@ export function parseExcelDateToISO(raw, defaultDate = getTodayISODate()) {
     const month = Number(isoMatch[2]);
     const day = Number(isoMatch[3]);
     if (!isValidCalendarDate(year, month, day)) {
-      return { value: null, error: `purchased_at "${text}" is not a valid calendar date.` };
+      return {
+        value: null,
+        error: msg(
+          'validation.excel.dateInvalidCalendar',
+          `purchased_at "${text}" is not a valid calendar date.`,
+          { value: text },
+        ),
+      };
     }
     return {
       value: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
@@ -220,7 +342,11 @@ export function parseExcelDateToISO(raw, defaultDate = getTodayISODate()) {
 
   return {
     value: null,
-    error: `purchased_at "${text}" must use YYYY-MM-DD format or an Excel date cell.`,
+    error: msg(
+      'validation.excel.dateInvalidFormat',
+      `purchased_at "${text}" must use YYYY-MM-DD format or an Excel date cell.`,
+      { value: text },
+    ),
   };
 }
 
@@ -455,6 +581,8 @@ export async function downloadProductsTemplate({
 export function validateImportedProductRows(rawRows = [], settings = DEFAULT_SETTINGS, options = {}) {
   const activeSettings = { ...DEFAULT_SETTINGS, ...(settings || {}) };
   const defaultDate = options.defaultDate || getTodayISODate();
+  const t = typeof options.t === 'function' ? options.t : null;
+  const msg = (key, fallback, params) => (t ? t(key, params) : fallback);
   const evaluatedRows = [];
 
   rawRows.forEach((rawRow, index) => {
@@ -484,7 +612,7 @@ export function validateImportedProductRows(rawRows = [], settings = DEFAULT_SET
     // 1. Name (required)
     const name = String(normalized.name ?? '').trim();
     if (!name) {
-      errors.push('name is required.');
+      errors.push(msg('validation.excel.nameRequired', 'name is required.'));
     }
 
     // 2. Category (optional)
@@ -495,7 +623,13 @@ export function validateImportedProductRows(rawRows = [], settings = DEFAULT_SET
     const origin = String(normalized.origin ?? '').trim().toUpperCase();
     const validOrigin = PRODUCT_ORIGINS.includes(origin);
     if (!validOrigin) {
-      errors.push(`origin must be one of BR, JP, or CN (received "${normalized.origin ?? ''}").`);
+      errors.push(
+        msg(
+          'validation.excel.originInvalid',
+          `origin must be one of BR, JP, or CN (received "${normalized.origin ?? ''}").`,
+          { value: normalized.origin ?? '' },
+        ),
+      );
     }
 
     // 4. Purchase currency (sensible default when blank; validated against origin)
@@ -510,7 +644,11 @@ export function validateImportedProductRows(rawRows = [], settings = DEFAULT_SET
       if (!validCurrency) {
         const allowed = getAllowedCurrencies(origin).join(', ');
         errors.push(
-          `purchase_currency "${purchaseCurrency}" is not allowed for origin ${origin} (allowed: ${allowed}).`,
+          msg(
+            'validation.excel.currencyDisallowed',
+            `purchase_currency "${purchaseCurrency}" is not allowed for origin ${origin} (allowed: ${allowed}).`,
+            { currency: purchaseCurrency, origin, allowed },
+          ),
         );
       }
     }
@@ -523,7 +661,12 @@ export function validateImportedProductRows(rawRows = [], settings = DEFAULT_SET
       parsedQtyPurchased > 0;
 
     if (!validQtyPurchased) {
-      errors.push('quantity_purchased must be a whole number greater than 0.');
+      errors.push(
+        msg(
+          'validation.excel.qtyPurchasedPositive',
+          'quantity_purchased must be a whole number greater than 0.',
+        ),
+      );
     }
 
     // 6. Quantity available (defaults to quantity_purchased when blank; 0 <= avail <= purchased)
@@ -531,10 +674,20 @@ export function validateImportedProductRows(rawRows = [], settings = DEFAULT_SET
     if (!isBlankValue(normalized.quantity_available)) {
       const parsedQtyAvail = parseExcelNumeric(normalized.quantity_available);
       if (parsedQtyAvail === null || !Number.isInteger(parsedQtyAvail) || parsedQtyAvail < 0) {
-        errors.push('quantity_available must be a whole number of 0 or greater.');
+        errors.push(
+          msg(
+            'validation.excel.qtyAvailableNonNegative',
+            'quantity_available must be a whole number of 0 or greater.',
+          ),
+        );
         quantityAvailable = null;
       } else if (validQtyPurchased && parsedQtyAvail > parsedQtyPurchased) {
-        errors.push('quantity_available cannot exceed quantity_purchased.');
+        errors.push(
+          msg(
+            'validation.excel.qtyAvailableExceeds',
+            'quantity_available cannot exceed quantity_purchased.',
+          ),
+        );
         quantityAvailable = parsedQtyAvail;
       } else {
         quantityAvailable = parsedQtyAvail;
@@ -547,7 +700,12 @@ export function validateImportedProductRows(rawRows = [], settings = DEFAULT_SET
       parsedTotalValue !== null && Number.isFinite(parsedTotalValue) && parsedTotalValue >= 0;
 
     if (!validTotalValue) {
-      errors.push('total_product_value must be a number of 0 or greater.');
+      errors.push(
+        msg(
+          'validation.excel.totalValueNonNegative',
+          'total_product_value must be a number of 0 or greater.',
+        ),
+      );
     }
 
     // 8. Exchange rate used (1 for BRL; positive number or Settings fallback for FX)
@@ -559,18 +717,33 @@ export function validateImportedProductRows(rawRows = [], settings = DEFAULT_SET
         if (!isBlankValue(normalized.exchange_rate_used)) {
           const suppliedRate = parseExcelNumeric(normalized.exchange_rate_used);
           if (suppliedRate === null || !Number.isFinite(suppliedRate) || suppliedRate <= 0) {
-            errors.push('exchange_rate_used must be a positive number.');
+            errors.push(
+              msg(
+                'validation.excel.exchangeRatePositive',
+                'exchange_rate_used must be a positive number.',
+              ),
+            );
             validExchangeRate = false;
           } else if (Math.abs(suppliedRate - 1) > 1e-6) {
             warnings.push(
-              `BRL purchases always use exchange_rate_used = 1 (supplied ${suppliedRate} was set to 1).`,
+              msg(
+                'validation.excel.brlRateWarning',
+                `BRL purchases always use exchange_rate_used = 1 (supplied ${suppliedRate} was set to 1).`,
+                { rate: suppliedRate },
+              ),
             );
           }
         }
       } else if (isBlankValue(normalized.exchange_rate_used)) {
         const fallbackRate = getExchangeRateForCurrency(purchaseCurrency, activeSettings);
         if (!Number.isFinite(fallbackRate) || fallbackRate <= 0) {
-          errors.push(`No valid default exchange rate configured for ${purchaseCurrency}.`);
+          errors.push(
+            msg(
+              'validation.excel.noDefaultFx',
+              `No valid default exchange rate configured for ${purchaseCurrency}.`,
+              { currency: purchaseCurrency },
+            ),
+          );
           validExchangeRate = false;
         } else {
           exchangeRateUsed = fallbackRate;
@@ -578,7 +751,12 @@ export function validateImportedProductRows(rawRows = [], settings = DEFAULT_SET
       } else {
         const suppliedRate = parseExcelNumeric(normalized.exchange_rate_used);
         if (suppliedRate === null || !Number.isFinite(suppliedRate) || suppliedRate <= 0) {
-          errors.push('exchange_rate_used must be greater than 0.');
+          errors.push(
+            msg(
+              'validation.excel.exchangeRateGtZero',
+              'exchange_rate_used must be greater than 0.',
+            ),
+          );
           validExchangeRate = false;
         } else {
           exchangeRateUsed = suppliedRate;
@@ -606,13 +784,19 @@ export function validateImportedProductRows(rawRows = [], settings = DEFAULT_SET
       (!Number.isFinite(parsedCommission) || parsedCommission < 0);
 
     if (shippingBad) {
-      errors.push('intl_shipping_brl must be 0 or greater.');
+      errors.push(
+        msg('validation.excel.intlShippingNonNegative', 'intl_shipping_brl must be 0 or greater.'),
+      );
     }
     if (taxBad) {
-      errors.push('import_tax_brl must be 0 or greater.');
+      errors.push(
+        msg('validation.excel.importTaxNonNegative', 'import_tax_brl must be 0 or greater.'),
+      );
     }
     if (commissionBad) {
-      errors.push('commission_brl must be 0 or greater.');
+      errors.push(
+        msg('validation.excel.commissionNonNegative', 'commission_brl must be 0 or greater.'),
+      );
     }
 
     if (origin === 'BR') {
@@ -623,7 +807,10 @@ export function validateImportedProductRows(rawRows = [], settings = DEFAULT_SET
 
       if (hasNonZeroExtra) {
         warnings.push(
-          'Domestic (BR) batches do not incur international shipping, import tax, or commission; non-zero extra costs were forced to R$ 0.00.',
+          msg(
+            'validation.excel.brExtraCostsWarning',
+            'Domestic (BR) batches do not incur international shipping, import tax, or commission; non-zero extra costs were forced to R$ 0.00.',
+          ),
         );
       }
 
@@ -645,7 +832,12 @@ export function validateImportedProductRows(rawRows = [], settings = DEFAULT_SET
     if (!isBlankValue(normalized.suggested_price_brl)) {
       const parsedSuggested = parseExcelNumeric(normalized.suggested_price_brl);
       if (parsedSuggested === null || !Number.isFinite(parsedSuggested) || parsedSuggested < 0) {
-        errors.push('suggested_price_brl must be 0 or greater.');
+        errors.push(
+          msg(
+            'validation.excel.suggestedPriceNonNegative',
+            'suggested_price_brl must be 0 or greater.',
+          ),
+        );
       } else {
         suggestedPriceBrl = parsedSuggested;
       }
@@ -655,6 +847,7 @@ export function validateImportedProductRows(rawRows = [], settings = DEFAULT_SET
     const { value: purchasedAt, error: dateError } = parseExcelDateToISO(
       normalized.purchased_at,
       defaultDate,
+      t,
     );
     if (dateError) {
       errors.push(dateError);
@@ -746,8 +939,13 @@ export function validateImportedProductRows(rawRows = [], settings = DEFAULT_SET
  * product rows against Postgres constraints and Settings defaults. Lazy-loads SheetJS.
  */
 export async function parseProductsExcelFile(file, settings = DEFAULT_SETTINGS, options = {}) {
+  const t = typeof options.t === 'function' ? options.t : null;
+  const msg = (key, fallback, params) => (t ? t(key, params) : fallback);
+
   if (!file) {
-    throw new Error('Please choose an Excel (.xlsx or .xls) file to import.');
+    throw new Error(
+      msg('validation.excel.chooseFile', 'Please choose an Excel (.xlsx or .xls) file to import.'),
+    );
   }
 
   const XLSX = await loadXlsx();
@@ -755,13 +953,19 @@ export async function parseProductsExcelFile(file, settings = DEFAULT_SETTINGS, 
   const workbook = XLSX.read(buffer, { type: 'array', cellDates: false });
 
   if (!workbook?.SheetNames?.length) {
-    throw new Error('The uploaded workbook does not contain any worksheets.');
+    throw new Error(
+      msg('validation.excel.noSheets', 'The uploaded workbook does not contain any worksheets.'),
+    );
   }
 
   const sheetName = workbook.SheetNames[0];
   const worksheet = workbook.Sheets[sheetName];
   if (!worksheet) {
-    throw new Error(`Unable to read worksheet "${sheetName}".`);
+    throw new Error(
+      msg('validation.excel.unreadableSheet', `Unable to read worksheet "${sheetName}".`, {
+        sheetName,
+      }),
+    );
   }
 
   const rangeStartRow = worksheet['!ref']

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import i18n from '../i18n';
 import { DEFAULT_SETTINGS } from '../lib/calculations';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
@@ -32,7 +33,8 @@ function normalizeSettingsRow(row) {
   };
 }
 
-export function validateSettingsValues(values) {
+export function validateSettingsValues(values, t = null) {
+  const msg = (key, fallback) => (typeof t === 'function' ? t(key) : fallback);
   const errors = {};
 
   const toStrictNum = (v) => (v === '' || v === null || v === undefined ? Number.NaN : Number(v));
@@ -43,19 +45,25 @@ export function validateSettingsValues(values) {
   const deliveryFee = toStrictNum(values?.default_delivery_fee_brl);
 
   if (!Number.isFinite(jpy) || jpy <= 0) {
-    errors.jpy_to_brl = 'JPY → BRL rate must be greater than 0.';
+    errors.jpy_to_brl = msg('validation.settings.jpyPositive', 'JPY → BRL rate must be greater than 0.');
   }
   if (!Number.isFinite(cny) || cny <= 0) {
-    errors.cny_to_brl = 'CNY → BRL rate must be greater than 0.';
+    errors.cny_to_brl = msg('validation.settings.cnyPositive', 'CNY → BRL rate must be greater than 0.');
   }
   if (!Number.isFinite(usd) || usd <= 0) {
-    errors.usd_to_brl = 'USD → BRL rate must be greater than 0.';
+    errors.usd_to_brl = msg('validation.settings.usdPositive', 'USD → BRL rate must be greater than 0.');
   }
   if (!Number.isFinite(commission) || commission < 0) {
-    errors.default_commission_brl = 'Default exporter commission must be 0 or greater.';
+    errors.default_commission_brl = msg(
+      'validation.settings.commissionNonNegative',
+      'Default exporter commission must be 0 or greater.',
+    );
   }
   if (!Number.isFinite(deliveryFee) || deliveryFee < 0) {
-    errors.default_delivery_fee_brl = 'Default courier delivery fee must be 0 or greater.';
+    errors.default_delivery_fee_brl = msg(
+      'validation.settings.deliveryFeeNonNegative',
+      'Default courier delivery fee must be 0 or greater.',
+    );
   }
 
   return {
@@ -106,7 +114,6 @@ export function SettingsProvider({ children }) {
         return normalized;
       }
 
-      // First-login auto-initialization with SPEC defaults
       const { data: created, error: upsertError } = await supabase
         .from('settings')
         .upsert(
@@ -131,7 +138,7 @@ export function SettingsProvider({ children }) {
       setSettings(normalized);
       return normalized;
     } catch (err) {
-      setError(err?.message || 'Unable to load settings.');
+      setError(err?.message || i18n.t('settings.loadError'));
       setSettings(normalizeSettingsRow(null));
       return null;
     } finally {
@@ -146,13 +153,14 @@ export function SettingsProvider({ children }) {
 
   const updateSettings = useCallback(
     async (values) => {
+      const t = i18n.t.bind(i18n);
       if (!isSupabaseConfigured || !supabase || !user?.id) {
-        return { data: null, error: new Error('You must be signed in to update settings.') };
+        return { data: null, error: new Error(t('settings.mustSignIn')) };
       }
 
-      const { errors, isValid, parsed } = validateSettingsValues(values);
+      const { errors, isValid, parsed } = validateSettingsValues(values, t);
       if (!isValid) {
-        const firstError = Object.values(errors)[0] || 'Invalid settings values.';
+        const firstError = Object.values(errors)[0] || t('settings.invalidValues');
         return { data: null, error: new Error(firstError), validationErrors: errors };
       }
 
@@ -180,7 +188,7 @@ export function SettingsProvider({ children }) {
         setSettings(normalized);
         return { data: normalized, error: null };
       } catch (err) {
-        const message = err?.message || 'Failed to save settings.';
+        const message = err?.message || t('settings.saveError');
         setError(message);
         return { data: null, error: new Error(message) };
       } finally {

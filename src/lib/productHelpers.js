@@ -90,13 +90,14 @@ function parseStrictInteger(raw) {
 
 export function buildProductPayload(
   formValues,
-  { mode = 'add', settings = DEFAULT_SETTINGS, existingProduct = null } = {},
+  { mode = 'add', settings = DEFAULT_SETTINGS, existingProduct = null, t = null } = {},
 ) {
+  const msg = (key, fallback, params) => (typeof t === 'function' ? t(key, params) : fallback);
   const errors = {};
 
   const name = String(formValues?.name ?? '').trim();
   if (!name) {
-    errors.name = 'Product name is required.';
+    errors.name = msg('validation.product.nameRequired', 'Product name is required.');
   }
 
   const rawCategory = String(formValues?.category ?? '').trim();
@@ -104,31 +105,48 @@ export function buildProductPayload(
 
   const origin = String(formValues?.origin ?? '').toUpperCase();
   if (!PRODUCT_ORIGINS.includes(origin)) {
-    errors.origin = 'Origin must be BR, JP, or CN.';
+    errors.origin = msg('validation.product.originInvalid', 'Origin must be BR, JP, or CN.');
   }
 
   const purchaseCurrency = String(formValues?.purchase_currency ?? '').toUpperCase();
   if (!errors.origin && !isCurrencyAllowedForOrigin(origin, purchaseCurrency)) {
-    errors.purchase_currency = `Currency ${purchaseCurrency || '(empty)'} is not allowed for ${origin} origin.`;
+    const emptyLabel = msg('validation.product.emptyCurrency', '(empty)');
+    errors.purchase_currency = msg(
+      'validation.product.currencyDisallowed',
+      `Currency ${purchaseCurrency || '(empty)'} is not allowed for ${origin} origin.`,
+      { currency: purchaseCurrency || emptyLabel, origin },
+    );
   }
 
   const purchasedAt = String(formValues?.purchased_at ?? '').trim() || getTodayISODate();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(purchasedAt)) {
-    errors.purchased_at = 'Enter a valid purchase date (YYYY-MM-DD).';
+    errors.purchased_at = msg(
+      'validation.product.purchasedAtInvalid',
+      'Enter a valid purchase date (YYYY-MM-DD).',
+    );
   }
 
   const quantityPurchased = parseStrictInteger(formValues?.quantity_purchased);
   if (!Number.isInteger(quantityPurchased) || quantityPurchased <= 0) {
-    errors.quantity_purchased = 'Quantity purchased must be a whole number greater than 0.';
+    errors.quantity_purchased = msg(
+      'validation.product.qtyPurchasedPositive',
+      'Quantity purchased must be a whole number greater than 0.',
+    );
   }
 
   let quantityAvailable = quantityPurchased;
   if (mode === 'edit') {
     quantityAvailable = parseStrictInteger(formValues?.quantity_available);
     if (!Number.isInteger(quantityAvailable) || quantityAvailable < 0) {
-      errors.quantity_available = 'Quantity available must be a whole number of 0 or more.';
+      errors.quantity_available = msg(
+        'validation.product.qtyAvailableNonNegative',
+        'Quantity available must be a whole number of 0 or more.',
+      );
     } else if (Number.isInteger(quantityPurchased) && quantityAvailable > quantityPurchased) {
-      errors.quantity_available = 'Quantity available cannot exceed quantity purchased.';
+      errors.quantity_available = msg(
+        'validation.product.qtyAvailableExceeds',
+        'Quantity available cannot exceed quantity purchased.',
+      );
     }
   }
 
@@ -140,7 +158,10 @@ export function buildProductPayload(
       : Number(formValues.total_product_value);
 
   if (!Number.isFinite(totalProductValue) || totalProductValue < 0) {
-    errors.total_product_value = 'Total batch value must be 0 or greater.';
+    errors.total_product_value = msg(
+      'validation.product.totalValueNonNegative',
+      'Total batch value must be 0 or greater.',
+    );
   }
 
   const { rate: exchangeRateUsed } = resolveBatchExchangeRate({
@@ -151,7 +172,10 @@ export function buildProductPayload(
   });
 
   if (!Number.isFinite(exchangeRateUsed) || exchangeRateUsed <= 0) {
-    errors.exchange_rate_used = 'Exchange rate must be greater than 0.';
+    errors.exchange_rate_used = msg(
+      'validation.product.exchangeRatePositive',
+      'Exchange rate must be greater than 0.',
+    );
   }
 
   const isDomestic = origin === 'BR';
@@ -165,13 +189,22 @@ export function buildProductPayload(
     commissionBrl = parseStrictNonNegativeNumber(formValues?.commission_brl);
 
     if (!Number.isFinite(intlShippingBrl) || intlShippingBrl < 0) {
-      errors.intl_shipping_brl = 'International shipping must be 0 or greater.';
+      errors.intl_shipping_brl = msg(
+        'validation.product.intlShippingNonNegative',
+        'International shipping must be 0 or greater.',
+      );
     }
     if (!Number.isFinite(importTaxBrl) || importTaxBrl < 0) {
-      errors.import_tax_brl = 'Import tax must be 0 or greater.';
+      errors.import_tax_brl = msg(
+        'validation.product.importTaxNonNegative',
+        'Import tax must be 0 or greater.',
+      );
     }
     if (!Number.isFinite(commissionBrl) || commissionBrl < 0) {
-      errors.commission_brl = 'Exporter commission must be 0 or greater.';
+      errors.commission_brl = msg(
+        'validation.product.commissionNonNegative',
+        'Exporter commission must be 0 or greater.',
+      );
     }
   }
 
@@ -180,7 +213,10 @@ export function buildProductPayload(
   if (rawSuggested !== '' && rawSuggested !== null && rawSuggested !== undefined) {
     const parsedSuggested = Number(rawSuggested);
     if (!Number.isFinite(parsedSuggested) || parsedSuggested < 0) {
-      errors.suggested_price_brl = 'Suggested selling price must be 0 or greater.';
+      errors.suggested_price_brl = msg(
+        'validation.product.suggestedPriceNonNegative',
+        'Suggested selling price must be 0 or greater.',
+      );
     } else {
       suggestedPriceBrl = parsedSuggested;
     }

@@ -113,13 +113,14 @@ function parseStrictInteger(raw) {
   return Number.isInteger(parsed) ? parsed : Number.NaN;
 }
 
-export function validateNewSalePayload(formValues, productsById = new Map()) {
+export function validateNewSalePayload(formValues, productsById = new Map(), { t = null } = {}) {
+  const msg = (key, fallback, params) => (typeof t === 'function' ? t(key, params) : fallback);
   const errors = {};
   const itemErrors = {};
 
   const saleDate = String(formValues?.sale_date ?? '').trim() || getTodayISODate();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(saleDate)) {
-    errors.sale_date = 'Enter a valid sale date (YYYY-MM-DD).';
+    errors.sale_date = msg('validation.sale.dateInvalid', 'Enter a valid sale date (YYYY-MM-DD).');
   }
 
   const rawCustomer = String(formValues?.customer_name ?? '').trim();
@@ -127,7 +128,10 @@ export function validateNewSalePayload(formValues, productsById = new Map()) {
 
   const totalReceivedBrl = parseStrictNonNegative(formValues?.total_received_brl);
   if (!Number.isFinite(totalReceivedBrl) || totalReceivedBrl < 0) {
-    errors.total_received_brl = 'Total amount received must be 0 or greater.';
+    errors.total_received_brl = msg(
+      'validation.sale.totalReceivedNonNegative',
+      'Total amount received must be 0 or greater.',
+    );
   }
 
   const rawTracking = String(formValues?.tracking_code ?? '').trim();
@@ -138,7 +142,7 @@ export function validateNewSalePayload(formValues, productsById = new Map()) {
 
   const rows = Array.isArray(formValues?.items) ? formValues.items : [];
   if (rows.length === 0) {
-    errors.items = 'Add at least one product to record a sale.';
+    errors.items = msg('validation.sale.itemsRequired', 'Add at least one product to record a sale.');
   }
 
   const seenProductIds = new Set();
@@ -150,11 +154,14 @@ export function validateNewSalePayload(formValues, productsById = new Map()) {
     const qty = parseStrictInteger(row?.quantity);
 
     if (!productId) {
-      rowError.product_id = 'Select a product.';
+      rowError.product_id = msg('validation.sale.selectProduct', 'Select a product.');
     } else if (!productsById.has(productId)) {
-      rowError.product_id = 'Selected product was not found.';
+      rowError.product_id = msg('validation.sale.productNotFound', 'Selected product was not found.');
     } else if (seenProductIds.has(productId)) {
-      rowError.product_id = 'This product is already added in another line.';
+      rowError.product_id = msg(
+        'validation.sale.duplicateProduct',
+        'This product is already added in another line.',
+      );
     } else {
       seenProductIds.add(productId);
     }
@@ -163,11 +170,18 @@ export function validateNewSalePayload(formValues, productsById = new Map()) {
     const available = Number(product?.quantity_available ?? 0);
 
     if (!Number.isInteger(qty) || qty < 1) {
-      rowError.quantity = 'Quantity must be a whole number of at least 1.';
+      rowError.quantity = msg(
+        'validation.sale.qtyMinOne',
+        'Quantity must be a whole number of at least 1.',
+      );
     } else if (product && available <= 0) {
-      rowError.quantity = 'This batch has no available stock.';
+      rowError.quantity = msg('validation.sale.noStock', 'This batch has no available stock.');
     } else if (product && qty > available) {
-      rowError.quantity = `Only ${available} unit${available === 1 ? '' : 's'} available in stock.`;
+      rowError.quantity = msg(
+        'validation.sale.insufficientStock',
+        `Only ${available} unit${available === 1 ? '' : 's'} available in stock.`,
+        { count: available },
+      );
     }
 
     if (Object.keys(rowError).length > 0) {
@@ -200,12 +214,13 @@ export function validateNewSalePayload(formValues, productsById = new Map()) {
   };
 }
 
-export function validateEditSalePayload(formValues) {
+export function validateEditSalePayload(formValues, { t = null } = {}) {
+  const msg = (key, fallback, params) => (typeof t === 'function' ? t(key, params) : fallback);
   const errors = {};
 
   const saleDate = String(formValues?.sale_date ?? '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(saleDate)) {
-    errors.sale_date = 'Enter a valid sale date (YYYY-MM-DD).';
+    errors.sale_date = msg('validation.sale.dateInvalid', 'Enter a valid sale date (YYYY-MM-DD).');
   }
 
   const rawCustomer = String(formValues?.customer_name ?? '').trim();
@@ -213,7 +228,10 @@ export function validateEditSalePayload(formValues) {
 
   const totalReceivedBrl = parseStrictNonNegative(formValues?.total_received_brl);
   if (!Number.isFinite(totalReceivedBrl) || totalReceivedBrl < 0) {
-    errors.total_received_brl = 'Total amount received must be 0 or greater.';
+    errors.total_received_brl = msg(
+      'validation.sale.totalReceivedNonNegative',
+      'Total amount received must be 0 or greater.',
+    );
   }
 
   const rawTracking = String(formValues?.tracking_code ?? '').trim();

@@ -95,19 +95,26 @@ export function previewDeliverySplit(feeBrlInput, selectedSales = []) {
   };
 }
 
-export function validateDeliveryPayload(formValues, { editingDeliveryId = null } = {}) {
+export function validateDeliveryPayload(formValues, { editingDeliveryId = null, t = null } = {}) {
+  const msg = (key, fallback, params) => (typeof t === 'function' ? t(key, params) : fallback);
   const errors = {};
 
   const deliveryDate = String(formValues?.delivery_date ?? '').trim() || getTodayISODate();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate)) {
-    errors.delivery_date = 'Enter a valid delivery date (YYYY-MM-DD).';
+    errors.delivery_date = msg(
+      'validation.delivery.dateInvalid',
+      'Enter a valid delivery date (YYYY-MM-DD).',
+    );
   }
 
   const rawFee = formValues?.fee_brl;
   const feeBrl =
     rawFee === '' || rawFee === null || rawFee === undefined ? Number.NaN : Number(rawFee);
   if (!Number.isFinite(feeBrl) || feeBrl < 0) {
-    errors.fee_brl = 'Delivery fee must be 0 or greater.';
+    errors.fee_brl = msg(
+      'validation.delivery.feeNonNegative',
+      'Delivery fee must be 0 or greater.',
+    );
   }
 
   const rawNotes = String(formValues?.notes ?? '').trim();

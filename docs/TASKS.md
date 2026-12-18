@@ -55,3 +55,11 @@
 - [x] **5.3** Add unit tests for Excel import validation and export sheet builders.
 - [x] **5.4** Write a polished, portfolio-ready English `README.md` (overview & problem solved, key features, business logic formulas, tech stack, database schema overview, local setup referencing `.env.example`, and screenshot placeholders).
 - [x] **5.5** Verify `npm test` and `npm run build` pass, commit on `dev`, push `dev` to GitHub, verify Vercel Preview deployment is `READY` and visually accessible, and pass final `@QA-Reviewer` review.
+---
+
+## Milestone 6: Full Internationalization (i18n — EN & PT-BR)
+- [x] **6.1** Install `i18next` and `react-i18next`, set up `src/i18n/index.js` with `localStorage` persistence + `navigator.language` detection (`pt*` -> `pt-BR`, fallback `en`), sync `document.documentElement.lang`, and author complete structured locale files `src/locales/en.json` and `src/locales/pt-BR.json`.
+- [x] **6.2** Build a compact, accessible `PT | EN` language switcher component and mount it in both the main navigation (`Layout.jsx` desktop & mobile) and `LoginPage.jsx`.
+- [x] **6.3** Translate 100% of user-facing strings across all pages, modals, badges (`"No courier"` -> `"Sem motoboy"`), empty states, validation messages, errors, and feedback banners using natural Brazilian Portuguese for `pt-BR` (`"Motoboy"`, `"Custo Unitário Base"`, `"Lucro Líquido"`, `"Código de Rastreio"`).
+- [x] **6.4** Extend `src/lib/excel.js` (`normalizeHeaderKey` with Unicode diacritic stripping + Portuguese header aliases) and localized import/export UI messaging so `.xlsx` imports work seamlessly with both English and Portuguese headers while keeping all existing canonical headers and 40 tests passing.
+- [ ] **6.5** Add unit tests covering language detection/fallback/persistence and localized Portuguese Excel header parsing, update `README.md` to document bilingual `EN` / `PT-BR` i18n support, verify `npm test` and `npm run build` pass, commit with Conventional Commits (`feat(i18n): ...`) on `dev`, pass `@QA-Reviewer` verification, push `dev`, and confirm updated Vercel Preview is `READY`.

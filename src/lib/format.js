@@ -1,3 +1,15 @@
+let activeIntlLocale = 'en-US';
+
+export function setActiveIntlLocale(language) {
+  const code = String(language || '').trim().toLowerCase();
+  activeIntlLocale = code.startsWith('pt') ? 'pt-BR' : 'en-US';
+  return activeIntlLocale;
+}
+
+export function getActiveIntlLocale() {
+  return activeIntlLocale;
+}
+
 export function toFiniteNumber(value, fallback = 0) {
   if (value === null || value === undefined || value === '') return fallback;
   const parsed = typeof value === 'number' ? value : Number(value);
@@ -67,10 +79,11 @@ export function formatFX(rate, options = {}) {
   const {
     minimumFractionDigits = 4,
     maximumFractionDigits = 6,
+    locale = activeIntlLocale,
   } = options;
 
   const num = toFiniteNumber(rate, 0);
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat(locale, {
     minimumFractionDigits,
     maximumFractionDigits,
   }).format(num);
@@ -87,10 +100,11 @@ export function formatPercent(value, options = {}) {
     signed = false,
     minimumFractionDigits = 1,
     maximumFractionDigits = 1,
+    locale = activeIntlLocale,
   } = options;
 
   const num = toFiniteNumber(value, 0);
-  const absFormatted = new Intl.NumberFormat('en-US', {
+  const absFormatted = new Intl.NumberFormat(locale, {
     minimumFractionDigits,
     maximumFractionDigits,
   }).format(Math.abs(num));
@@ -100,9 +114,10 @@ export function formatPercent(value, options = {}) {
   return `${absFormatted}%`;
 }
 
-export function formatInteger(value) {
+export function formatInteger(value, options = {}) {
+  const { locale = activeIntlLocale } = options;
   const num = Math.trunc(toFiniteNumber(value, 0));
-  return new Intl.NumberFormat('en-US').format(num);
+  return new Intl.NumberFormat(locale).format(num);
 }
 
 export function formatDate(value, options = {}) {
@@ -130,11 +145,13 @@ export function formatDate(value, options = {}) {
     return '—';
   }
 
-  return new Intl.DateTimeFormat('en-US', {
+  const { locale = activeIntlLocale, ...intlOptions } = options;
+
+  return new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
-    ...options,
+    ...intlOptions,
   }).format(dateObj);
 }
 

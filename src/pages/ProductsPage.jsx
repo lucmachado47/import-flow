@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
   Boxes,
@@ -20,12 +21,12 @@ import ConfirmModal from '../components/ConfirmModal';
 import ImportProductsModal from '../components/ImportProductsModal';
 import ProductModal from '../components/ProductModal';
 import { useSettings } from '../context/SettingsContext';
-import { downloadProductsTemplate } from '../lib/excel';
 import {
   calculateBatchCosts,
   calculateSuggestedPriceSimulation,
   calculateUnitBaseCost,
 } from '../lib/calculations';
+import { downloadProductsTemplate } from '../lib/excel';
 import {
   formatBRL,
   formatCurrency,
@@ -45,26 +46,26 @@ const ORIGIN_BADGE_STYLES = {
   CN: 'bg-amber-50 text-amber-700 ring-amber-200',
 };
 
-function getStockBadge(available, purchased) {
+function getStockBadge(available, purchased, t) {
   const avail = Number(available) || 0;
   const total = Number(purchased) || 0;
 
   if (avail <= 0) {
     return {
-      label: 'Sold Out',
+      label: t('products.stockStatus.soldOut'),
       className: 'bg-slate-100 text-slate-600 ring-slate-200',
     };
   }
 
   if (avail <= 2 || (total > 0 && avail / total <= 0.2)) {
     return {
-      label: 'Low Stock',
+      label: t('products.stockStatus.lowStock'),
       className: 'bg-amber-50 text-amber-700 ring-amber-200',
     };
   }
 
   return {
-    label: 'In Stock',
+    label: t('products.stockStatus.inStock'),
     className: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
   };
 }
@@ -81,6 +82,7 @@ function getEffectiveUnitCost(product) {
 }
 
 export default function ProductsPage() {
+  const { t } = useTranslation();
   const { settings } = useSettings();
 
   const [products, setProducts] = useState([]);
@@ -128,11 +130,11 @@ export default function ProductsPage() {
 
       setProducts(data || []);
     } catch (err) {
-      setLoadError(err?.message || 'Unable to load product batches.');
+      setLoadError(err?.message || t('products.loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchProducts();
@@ -228,7 +230,7 @@ export default function ProductsPage() {
 
         if (error) throw error;
 
-        setStatusMessage(`Updated "${payload.name}" purchase batch.`);
+        setStatusMessage(t('products.updatedSuccess', { name: payload.name }));
       } else {
         const { error } = await supabase
           .from('products')
@@ -238,14 +240,14 @@ export default function ProductsPage() {
 
         if (error) throw error;
 
-        setStatusMessage(`Created "${payload.name}" purchase batch.`);
+        setStatusMessage(t('products.createdSuccess', { name: payload.name }));
       }
 
       setModalOpen(false);
       setEditingProduct(null);
       await fetchProducts();
     } catch (err) {
-      setSaveError(err?.message || 'Unable to save purchase batch. Please try again.');
+      setSaveError(err?.message || t('products.saveError'));
     } finally {
       setSaving(false);
     }
@@ -281,9 +283,9 @@ export default function ProductsPage() {
     setLoadError('');
     try {
       const { filename } = await downloadProductsTemplate();
-      setStatusMessage(`Downloaded template "${filename}".`);
+      setStatusMessage(t('products.templateDownloaded', { filename }));
     } catch (err) {
-      setLoadError(err?.message || 'Unable to generate Excel template.');
+      setLoadError(err?.message || t('products.templateError'));
     } finally {
       setDownloadingTemplate(false);
     }
@@ -300,19 +302,19 @@ export default function ProductsPage() {
       if (error) throw error;
 
       const count = payloads.length;
-      const skippedText =
+      const source = meta.fileName
+        ? t('products.importSourceSuffix', { fileName: meta.fileName })
+        : '';
+      const skipped =
         meta.invalidCount > 0
-          ? ` (${meta.invalidCount} invalid row${meta.invalidCount === 1 ? '' : 's'} skipped)`
+          ? t('products.importSkippedSuffix', { count: meta.invalidCount })
           : '';
-      const sourceText = meta.fileName ? ` from "${meta.fileName}"` : '';
 
       setImportModalOpen(false);
-      setStatusMessage(
-        `Imported ${count} purchase batch${count === 1 ? '' : 'es'}${sourceText}${skippedText}.`,
-      );
+      setStatusMessage(t('products.importSuccess', { count, source, skipped }));
       await fetchProducts();
     } catch (err) {
-      setImportError(err?.message || 'Unable to import products. Please review the data and try again.');
+      setImportError(err?.message || t('products.importError'));
     } finally {
       setImportingExcel(false);
     }
@@ -334,15 +336,13 @@ export default function ProductsPage() {
 
       const deletedName = deletingProduct.name;
       setDeletingProduct(null);
-      setStatusMessage(`Deleted "${deletedName}" purchase batch.`);
+      setStatusMessage(t('products.deletedSuccess', { name: deletedName }));
       await fetchProducts();
     } catch (err) {
       if (isForeignKeyDeleteError(err)) {
-        setDeleteError(
-          'This product batch cannot be deleted because it is linked to existing sales. Delete the linked sales first to restore stock and remove this batch.',
-        );
+        setDeleteError(t('products.deleteFkError'));
       } else {
-        setDeleteError(err?.message || 'Unable to delete purchase batch. Please try again.');
+        setDeleteError(err?.message || t('products.deleteError'));
       }
     } finally {
       setDeleting(false);
@@ -355,11 +355,9 @@ export default function ProductsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Products &amp; Purchase Batches
+            {t('products.title')}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Track BR, JP, and CN inventory batches with snapshotted exchange rates, landed unit costs, and profit simulation.
-          </p>
+          <p className="mt-1 text-sm text-slate-500">{t('products.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -373,7 +371,7 @@ export default function ProductsPage() {
             className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            Refresh
+            {t('common.refresh')}
           </button>
 
           <button
@@ -387,7 +385,7 @@ export default function ProductsPage() {
             ) : (
               <Download className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
             )}
-            Download Template
+            {t('products.downloadTemplate')}
           </button>
 
           <button
@@ -396,7 +394,7 @@ export default function ProductsPage() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs font-semibold text-indigo-800 shadow-xs transition hover:bg-indigo-100/80"
           >
             <FileSpreadsheet className="h-3.5 w-3.5 text-indigo-700" aria-hidden="true" />
-            Import .xlsx
+            {t('products.importExcel')}
           </button>
 
           <button
@@ -405,17 +403,17 @@ export default function ProductsPage() {
             className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Batch
+            {t('products.addBatch')}
           </button>
         </div>
       </div>
 
       {/* Summary Metric Cards */}
-      <section aria-label="Inventory summary" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <section aria-label={t('products.summaryAria')} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Total Batches
+              {t('products.summary.totalBatches')}
             </p>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
               <Layers className="h-4 w-4" aria-hidden="true" />
@@ -425,14 +423,14 @@ export default function ProductsPage() {
             {formatInteger(summary.totalBatches)}
           </p>
           <p className="mt-1 text-xs text-slate-500 tabular-nums">
-            {formatInteger(summary.inStockBatches)} active with stock available
+            {t('products.summary.activeWithStock', { count: formatInteger(summary.inStockBatches) })}
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Units in Stock
+              {t('products.summary.unitsInStock')}
             </p>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
               <Boxes className="h-4 w-4" aria-hidden="true" />
@@ -442,14 +440,16 @@ export default function ProductsPage() {
             {formatInteger(summary.totalUnitsInStock)}
           </p>
           <p className="mt-1 text-xs text-slate-500 tabular-nums">
-            of {formatInteger(summary.totalUnitsPurchased)} total units purchased
+            {t('products.summary.ofPurchasedUnits', {
+              count: formatInteger(summary.totalUnitsPurchased),
+            })}
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Inventory Value
+              {t('products.summary.inventoryValue')}
             </p>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
               <Wallet className="h-4 w-4" aria-hidden="true" />
@@ -458,9 +458,7 @@ export default function ProductsPage() {
           <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
             {formatBRL(summary.inventoryValueBrl)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Remaining units valued at unit base cost
-          </p>
+          <p className="mt-1 text-xs text-slate-500">{t('products.summary.inventoryValueSubtitle')}</p>
         </div>
       </section>
 
@@ -486,7 +484,7 @@ export default function ProductsPage() {
           <button
             type="button"
             onClick={() => setStatusMessage('')}
-            aria-label="Dismiss notification"
+            aria-label={t('common.dismissNotification')}
             className="rounded-md p-1 text-emerald-700 hover:bg-emerald-100"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -506,15 +504,19 @@ export default function ProductsPage() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by product name or category…"
+              placeholder={t('products.searchPlaceholder')}
               className="block w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by origin">
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="group"
+            aria-label={t('products.filterByOriginAria')}
+          >
             {ORIGIN_FILTERS.map((code) => {
               const active = originFilter === code;
-              const label = code === 'ALL' ? 'All' : code;
+              const label = code === 'ALL' ? t('common.all') : code;
               return (
                 <button
                   key={code}
@@ -545,7 +547,7 @@ export default function ProductsPage() {
         {loading ? (
           <div className="flex items-center justify-center gap-2.5 py-16 text-sm text-slate-500">
             <Loader2 className="h-5 w-5 animate-spin text-slate-600" aria-hidden="true" />
-            <span>Loading purchase batches…</span>
+            <span>{t('products.loading')}</span>
           </div>
         ) : products.length === 0 ? (
           <div className="px-6 py-16 text-center">
@@ -553,10 +555,10 @@ export default function ProductsPage() {
               <Package className="h-6 w-6" aria-hidden="true" />
             </div>
             <h2 className="mt-4 text-base font-semibold text-slate-900">
-              No purchase batches yet
+              {t('products.emptyTitle')}
             </h2>
             <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-              Add your first domestic (BR) or international (JP / CN) purchase batch to start tracking landed unit costs and stock.
+              {t('products.emptyDescription')}
             </p>
             <button
               type="button"
@@ -564,15 +566,13 @@ export default function ProductsPage() {
               className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add First Batch
+              {t('products.addFirstBatch')}
             </button>
           </div>
         ) : filteredProducts.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <p className="text-sm font-semibold text-slate-800">No batches match your filters</p>
-            <p className="mt-1 text-xs text-slate-500">
-              Try adjusting your search term or switching the origin filter back to All.
-            </p>
+            <p className="text-sm font-semibold text-slate-800">{t('products.noMatchesTitle')}</p>
+            <p className="mt-1 text-xs text-slate-500">{t('products.noMatchesDescription')}</p>
             <button
               type="button"
               onClick={() => {
@@ -581,7 +581,7 @@ export default function ProductsPage() {
               }}
               className="mt-4 rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
-              Clear filters
+              {t('common.clearFilters')}
             </button>
           </div>
         ) : (
@@ -589,15 +589,15 @@ export default function ProductsPage() {
             <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
               <thead className="bg-slate-50/90 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th scope="col" className="px-5 py-3.5">Product</th>
-                  <th scope="col" className="px-4 py-3.5">Origin</th>
-                  <th scope="col" className="px-4 py-3.5">Purchased</th>
-                  <th scope="col" className="px-4 py-3.5 text-right">Batch Value &amp; FX</th>
-                  <th scope="col" className="px-4 py-3.5 text-right">Extra Costs</th>
-                  <th scope="col" className="px-4 py-3.5 text-right">Unit Base Cost</th>
-                  <th scope="col" className="px-4 py-3.5 text-right">Suggested / Est. Profit</th>
-                  <th scope="col" className="px-4 py-3.5 text-right">Stock</th>
-                  <th scope="col" className="px-5 py-3.5 text-right">Actions</th>
+                  <th scope="col" className="px-5 py-3.5">{t('products.columns.product')}</th>
+                  <th scope="col" className="px-4 py-3.5">{t('products.columns.origin')}</th>
+                  <th scope="col" className="px-4 py-3.5">{t('products.columns.purchased')}</th>
+                  <th scope="col" className="px-4 py-3.5 text-right">{t('products.columns.batchCost')}</th>
+                  <th scope="col" className="px-4 py-3.5 text-right">{t('products.columns.extraCosts')}</th>
+                  <th scope="col" className="px-4 py-3.5 text-right">{t('products.columns.unitBaseCost')}</th>
+                  <th scope="col" className="px-4 py-3.5 text-right">{t('products.columns.suggestedPrice')}</th>
+                  <th scope="col" className="px-4 py-3.5 text-right">{t('products.columns.stock')}</th>
+                  <th scope="col" className="px-5 py-3.5 text-right">{t('products.columns.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -611,6 +611,7 @@ export default function ProductsPage() {
                   const stockBadge = getStockBadge(
                     product.quantity_available,
                     product.quantity_purchased,
+                    t,
                   );
                   const isDomestic = product.origin === 'BR';
 
@@ -654,7 +655,9 @@ export default function ProductsPage() {
                             })}
                           </p>
                         ) : (
-                          <p className="mt-0.5 text-[11px] text-slate-400">BRL direct</p>
+                          <p className="mt-0.5 text-[11px] text-slate-400">
+                            {t('products.brlDirect')}
+                          </p>
                         )}
                       </td>
 
@@ -669,11 +672,17 @@ export default function ProductsPage() {
                             </p>
                             <p
                               className="mt-0.5 text-[11px] text-slate-500"
-                              title={`Shipping: ${formatBRL(product.intl_shipping_brl)} | Tax: ${formatBRL(product.import_tax_brl)} | Commission: ${formatBRL(product.commission_brl)}`}
+                              title={t('products.extraBreakdownTitle', {
+                                ship: formatBRL(product.intl_shipping_brl),
+                                tax: formatBRL(product.import_tax_brl),
+                                comm: formatBRL(product.commission_brl),
+                              })}
                             >
-                              Ship {formatBRL(product.intl_shipping_brl)} · Tax{' '}
-                              {formatBRL(product.import_tax_brl)} · Comm{' '}
-                              {formatBRL(product.commission_brl)}
+                              {t('products.extraBreakdown', {
+                                ship: formatBRL(product.intl_shipping_brl),
+                                tax: formatBRL(product.import_tax_brl),
+                                comm: formatBRL(product.commission_brl),
+                              })}
                             </p>
                           </div>
                         )}
@@ -729,8 +738,8 @@ export default function ProductsPage() {
                           <button
                             type="button"
                             onClick={() => openEditModal(product)}
-                            aria-label={`Edit ${product.name}`}
-                            title="Edit batch"
+                            aria-label={t('products.editAria', { name: product.name })}
+                            title={t('products.editTitle')}
                             className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
                           >
                             <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -738,8 +747,8 @@ export default function ProductsPage() {
                           <button
                             type="button"
                             onClick={() => openDeleteModal(product)}
-                            aria-label={`Delete ${product.name}`}
-                            title="Delete batch"
+                            aria-label={t('products.deleteAria', { name: product.name })}
+                            title={t('products.deleteTitle')}
                             className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -776,13 +785,16 @@ export default function ProductsPage() {
 
       <ConfirmModal
         open={Boolean(deletingProduct)}
-        title="Delete purchase batch?"
+        title={t('products.deleteModal.title')}
         description={
           deletingProduct
-            ? `Permanently delete "${deletingProduct.name}" (${deletingProduct.origin})? This action cannot be undone.`
+            ? t('products.deleteModal.description', {
+                name: deletingProduct.name,
+                origin: deletingProduct.origin,
+              })
             : ''
         }
-        confirmLabel="Delete Batch"
+        confirmLabel={t('products.deleteModal.confirm')}
         loading={deleting}
         error={deleteError}
         onConfirm={handleConfirmDelete}

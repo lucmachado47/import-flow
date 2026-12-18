@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
   AlertTriangle,
@@ -34,6 +35,7 @@ export default function ImportProductsModal({
   onConfirmImport,
   onClose,
 }) {
+  const { t } = useTranslation();
   const fileInputRef = useRef(null);
 
   const [parsing, setParsing] = useState(false);
@@ -84,7 +86,7 @@ export default function ImportProductsModal({
 
     const lowerName = String(file.name || '').toLowerCase();
     if (!lowerName.endsWith('.xlsx') && !lowerName.endsWith('.xls')) {
-      setParseError('Unsupported file type. Please upload an Excel (.xlsx or .xls) workbook.');
+      setParseError(t('importModal.unsupportedFile'));
       setResult(null);
       return;
     }
@@ -94,16 +96,14 @@ export default function ImportProductsModal({
     setRowFilter('ALL');
 
     try {
-      const parsed = await parseProductsExcelFile(file, settings);
+      const parsed = await parseProductsExcelFile(file, settings, { t });
       setResult(parsed);
       if (parsed.summary.total === 0) {
-        setParseError(
-          `Worksheet "${parsed.sheetName}" has no data rows. Download the template and add at least one product row.`,
-        );
+        setParseError(t('importModal.emptySheet', { sheetName: parsed.sheetName }));
       }
     } catch (err) {
       setResult(null);
-      setParseError(err?.message || 'Unable to parse the selected Excel workbook.');
+      setParseError(err?.message || t('importModal.parseError'));
     } finally {
       setParsing(false);
     }
@@ -132,7 +132,7 @@ export default function ImportProductsModal({
     try {
       await downloadProductsTemplate();
     } catch (err) {
-      setTemplateError(err?.message || 'Unable to generate Excel template.');
+      setTemplateError(err?.message || t('products.templateError'));
     } finally {
       setDownloadingTemplate(false);
     }
@@ -184,11 +184,9 @@ export default function ImportProductsModal({
                 id="import-products-modal-title"
                 className="text-base font-semibold text-slate-900"
               >
-                Import Products from Excel (.xlsx)
+                {t('importModal.title')}
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Upload a workbook, review row-level validation and unit base costs, then confirm to insert valid batches.
-              </p>
+              <p className="mt-0.5 text-xs text-slate-500">{t('importModal.subtitle')}</p>
             </div>
           </div>
 
@@ -196,7 +194,7 @@ export default function ImportProductsModal({
             type="button"
             onClick={onClose}
             disabled={busy}
-            aria-label="Close import modal"
+            aria-label={t('importModal.closeAria')}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -230,12 +228,12 @@ export default function ImportProductsModal({
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-900">
-                    {result ? result.fileName : 'Select or drop an Excel workbook (.xlsx / .xls)'}
+                    {result ? result.fileName : t('importModal.dropzoneTitle')}
                   </p>
                   <p className="mt-0.5 text-xs text-slate-500">
                     {result
-                      ? `Worksheet "${result.sheetName}" parsed. Only valid rows will be inserted after confirmation.`
-                      : 'Blank available stock defaults to purchased quantity; blank FX rates & JP/CN commissions fall back to Settings.'}
+                      ? t('importModal.parsedSubtitle', { sheetName: result.sheetName })
+                      : t('importModal.dropzoneSubtitle')}
                   </p>
                 </div>
               </div>
@@ -252,7 +250,7 @@ export default function ImportProductsModal({
                   ) : (
                     <Download className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                   )}
-                  Download Template
+                  {t('products.downloadTemplate')}
                 </button>
 
                 <input
@@ -271,7 +269,7 @@ export default function ImportProductsModal({
                   }`}
                 >
                   <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                  {result ? 'Choose Another File' : 'Select Excel File'}
+                  {result ? t('importModal.chooseAnotherFile') : t('importModal.selectFile')}
                 </label>
 
                 {result && (
@@ -281,7 +279,7 @@ export default function ImportProductsModal({
                     disabled={busy}
                     className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-60"
                   >
-                    Clear
+                    {t('common.clear')}
                   </button>
                 )}
               </div>
@@ -304,7 +302,7 @@ export default function ImportProductsModal({
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                    Total Rows
+                    {t('importModal.summary.totalRows')}
                   </p>
                   <p className="mt-1 text-xl font-semibold text-slate-900 tabular-nums">
                     {formatInteger(result.summary.total)}
@@ -313,7 +311,7 @@ export default function ImportProductsModal({
 
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 px-4 py-3">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-emerald-700">
-                    Valid Rows
+                    {t('importModal.summary.validRows')}
                   </p>
                   <p className="mt-1 text-xl font-semibold text-emerald-800 tabular-nums">
                     {formatInteger(result.summary.valid)}
@@ -322,7 +320,7 @@ export default function ImportProductsModal({
 
                 <div className="rounded-xl border border-rose-200 bg-rose-50/50 px-4 py-3">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-rose-700">
-                    Invalid Rows
+                    {t('importModal.summary.invalidRows')}
                   </p>
                   <p className="mt-1 text-xl font-semibold text-rose-800 tabular-nums">
                     {formatInteger(result.summary.invalid)}
@@ -331,7 +329,7 @@ export default function ImportProductsModal({
 
                 <div className="rounded-xl border border-amber-200 bg-amber-50/50 px-4 py-3">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-amber-700">
-                    With Warnings
+                    {t('importModal.summary.withWarnings')}
                   </p>
                   <p className="mt-1 text-xl font-semibold text-amber-800 tabular-nums">
                     {formatInteger(result.summary.withWarnings)}
@@ -346,11 +344,11 @@ export default function ImportProductsModal({
                     aria-hidden="true"
                   />
                   <span>
-                    <strong>{result.summary.invalid}</strong> row
-                    {result.summary.invalid === 1 ? ' has' : 's have'} validation errors and will be
-                    skipped. Confirming will import the{' '}
-                    <strong>{result.summary.valid}</strong> valid row
-                    {result.summary.valid === 1 ? '' : 's'} into Products.
+                    {t('importModal.mixedWarning', {
+                      count: result.summary.invalid,
+                      invalidCount: result.summary.invalid,
+                      validCount: result.summary.valid,
+                    })}
                   </span>
                 </div>
               )}
@@ -358,9 +356,9 @@ export default function ImportProductsModal({
               {/* Row Filter Controls */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                  Validation Preview
+                  {t('importModal.previewHeading')}
                 </h3>
-                <div className="flex items-center gap-1.5" role="group" aria-label="Filter preview rows">
+                <div className="flex items-center gap-1.5" role="group" aria-label={t('importModal.filterAria')}>
                   {ROW_FILTERS.map((filter) => {
                     const active = rowFilter === filter;
                     const count =
@@ -369,6 +367,12 @@ export default function ImportProductsModal({
                         : filter === 'VALID'
                           ? result.summary.valid
                           : result.summary.invalid;
+                    const label =
+                      filter === 'ALL'
+                        ? t('importModal.filters.all')
+                        : filter === 'VALID'
+                          ? t('importModal.filters.valid')
+                          : t('importModal.filters.invalid');
 
                     return (
                       <button
@@ -381,9 +385,7 @@ export default function ImportProductsModal({
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900'
                         }`}
                       >
-                        <span>
-                          {filter === 'ALL' ? 'All' : filter === 'VALID' ? 'Valid' : 'Invalid'}
-                        </span>
+                        <span>{label}</span>
                         <span
                           className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
                             active ? 'bg-white/20 text-white' : 'bg-white text-slate-500'
@@ -402,15 +404,15 @@ export default function ImportProductsModal({
                 <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
                   <thead className="bg-slate-50 font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
-                      <th scope="col" className="px-3 py-2.5">Row</th>
-                      <th scope="col" className="px-3 py-2.5">Status</th>
-                      <th scope="col" className="px-3 py-2.5">Product</th>
-                      <th scope="col" className="px-3 py-2.5">Origin / FX</th>
-                      <th scope="col" className="px-3 py-2.5 text-right">Stock</th>
-                      <th scope="col" className="px-3 py-2.5 text-right">Batch Value</th>
-                      <th scope="col" className="px-3 py-2.5 text-right">Unit Base Cost</th>
-                      <th scope="col" className="px-3 py-2.5">Date</th>
-                      <th scope="col" className="px-3 py-2.5">Validation Notes</th>
+                      <th scope="col" className="px-3 py-2.5">{t('importModal.columns.row')}</th>
+                      <th scope="col" className="px-3 py-2.5">{t('importModal.columns.status')}</th>
+                      <th scope="col" className="px-3 py-2.5">{t('importModal.columns.product')}</th>
+                      <th scope="col" className="px-3 py-2.5">{t('importModal.columns.originFx')}</th>
+                      <th scope="col" className="px-3 py-2.5 text-right">{t('importModal.columns.stock')}</th>
+                      <th scope="col" className="px-3 py-2.5 text-right">{t('importModal.columns.batchValue')}</th>
+                      <th scope="col" className="px-3 py-2.5 text-right">{t('importModal.columns.unitBaseCost')}</th>
+                      <th scope="col" className="px-3 py-2.5">{t('importModal.columns.date')}</th>
+                      <th scope="col" className="px-3 py-2.5">{t('importModal.columns.notes')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
@@ -433,17 +435,17 @@ export default function ImportProductsModal({
                             {!row.isValid ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
                                 <AlertCircle className="h-3 w-3" aria-hidden="true" />
-                                Invalid
+                                {t('importModal.status.invalid')}
                               </span>
                             ) : row.warnings.length > 0 ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
                                 <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                                Warning
+                                {t('importModal.status.warning')}
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
                                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                                Valid
+                                {t('importModal.status.valid')}
                               </span>
                             )}
                           </td>
@@ -489,10 +491,13 @@ export default function ImportProductsModal({
                                 {p.origin !== 'BR' &&
                                   p.intl_shipping_brl + p.import_tax_brl + p.commission_brl > 0 && (
                                     <p className="text-[11px] text-slate-400">
-                                      +{formatBRL(
-                                        p.intl_shipping_brl + p.import_tax_brl + p.commission_brl,
-                                      )}{' '}
-                                      extras
+                                      {t('importModal.extrasShort', {
+                                        amount: formatBRL(
+                                          p.intl_shipping_brl +
+                                            p.import_tax_brl +
+                                            p.commission_brl,
+                                        ),
+                                      })}
                                     </p>
                                   )}
                               </div>
@@ -513,7 +518,7 @@ export default function ImportProductsModal({
 
                           <td className="px-3 py-2.5 min-w-[200px]">
                             {row.errors.length === 0 && row.warnings.length === 0 ? (
-                              <span className="text-emerald-700">Ready to import</span>
+                              <span className="text-emerald-700">{t('importModal.readyToImport')}</span>
                             ) : (
                               <ul className="space-y-1">
                                 {row.errors.map((errMsg, idx) => (
@@ -544,9 +549,9 @@ export default function ImportProductsModal({
           <p className="text-xs text-slate-500">
             {result
               ? result.summary.valid > 0
-                ? `Ready to insert ${result.summary.valid} valid product batch${result.summary.valid === 1 ? '' : 'es'} into the database.`
-                : 'Fix the validation errors above and upload the workbook again to import.'
-              : 'Expected headers: name, category, origin, purchase_currency, quantity_purchased, total_product_value, ...'}
+                ? t('importModal.footerReady', { count: result.summary.valid })
+                : t('importModal.footerFixErrors')
+              : t('importModal.footerHint')}
           </p>
 
           <div className="flex items-center justify-end gap-2.5">
@@ -556,7 +561,7 @@ export default function ImportProductsModal({
               disabled={busy}
               className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-60"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="button"
@@ -566,10 +571,10 @@ export default function ImportProductsModal({
             >
               {importing && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {importing
-                ? 'Importing…'
+                ? t('importModal.importing')
                 : result && result.summary.valid > 0
-                  ? `Confirm Import (${result.summary.valid})`
-                  : 'Confirm Import'}
+                  ? t('importModal.confirmImportCount', { count: result.summary.valid })
+                  : t('importModal.confirmImport')}
             </button>
           </div>
         </div>

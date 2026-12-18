@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import i18n from '../i18n/index.js';
 import {
   PRODUCTS_TEMPLATE_HEADERS,
   buildDeliveriesExportRows,
   buildProductsExportRows,
   buildProductsTemplateRows,
   buildSalesExportRows,
+  normalizeHeaderKey,
   parseExcelDateToISO,
   parseProductsExcelFile,
   validateImportedProductRows,
@@ -531,5 +533,98 @@ describe('validateImportedProductRows', () => {
     expect(parsed.validRows[0].preview.unit_base_cost_brl).toBe(200);
     // Row 3 was blank and skipped; invalid row preserves exact Excel row number 4
     expect(parsed.invalidRows[0].rowNumber).toBe(4);
+  });
+});
+describe('bilingual Excel header parsing (EN & PT-BR with accents)', () => {
+  it('strips Unicode diacritics and maps Portuguese column headers to canonical DB keys', () => {
+    expect(normalizeHeaderKey('Nome')).toBe('name');
+    expect(normalizeHeaderKey('Categoria')).toBe('category');
+    expect(normalizeHeaderKey('Origem')).toBe('origin');
+    expect(normalizeHeaderKey('Moeda de Compra')).toBe('purchase_currency');
+    expect(normalizeHeaderKey('Quantidade Comprada')).toBe('quantity_purchased');
+    expect(normalizeHeaderKey('Quantidade Disponível')).toBe('quantity_available');
+    expect(normalizeHeaderKey('Estoque')).toBe('quantity_available');
+    expect(normalizeHeaderKey('Valor Total dos Produtos')).toBe('total_product_value');
+    expect(normalizeHeaderKey('Taxa de Câmbio')).toBe('exchange_rate_used');
+    expect(normalizeHeaderKey('Câmbio')).toBe('exchange_rate_used');
+    expect(normalizeHeaderKey('Frete Internacional (BRL)')).toBe('intl_shipping_brl');
+    expect(normalizeHeaderKey('Imposto de Importação (BRL)')).toBe('import_tax_brl');
+    expect(normalizeHeaderKey('Comissão (BRL)')).toBe('commission_brl');
+    expect(normalizeHeaderKey('Preço Sugerido de Venda (BRL)')).toBe('suggested_price_brl');
+    expect(normalizeHeaderKey('Data da Compra')).toBe('purchased_at');
+  });
+
+  it('validates accented Portuguese spreadsheet rows and can re-import exported Products rows cleanly', async () => {
+    const ptRows = [
+      {
+        Produto: 'Booster Box Japão',
+        Categoria: 'Cartas Colecionáveis',
+        Origem: 'JP',
+        'Moeda de Compra': 'JPY',
+        'Quantidade Comprada': 5,
+        'Quantidade Disponível': 4,
+        'Valor Total dos Produtos': 25000,
+        'Taxa de Câmbio': 0.036,
+        'Frete Internacional (BRL)': 100,
+        'Imposto de Importação (BRL)': 50,
+        'Comissão (BRL)': 50,
+        'Preço Sugerido de Venda (BRL)': 320,
+        'Data da Compra': '2026-03-18',
+      },
+    ];
+
+    const result = validateImportedProductRows(ptRows, SAMPLE_SETTINGS);
+    expect(result.summary).toEqual({ total: 1, valid: 1, invalid: 0, withWarnings: 0 });
+    expect(result.validRows[0].payload).toEqual({
+      name: 'Booster Box Japão',
+      category: 'Cartas Colecionáveis',
+      origin: 'JP',
+      quantity_purchased: 5,
+      quantity_available: 4,
+      purchase_currency: 'JPY',
+      total_product_value: 25000,
+      exchange_rate_used: 0.036,
+      intl_shipping_brl: 100,
+      import_tax_brl: 50,
+      commission_brl: 50,
+      suggested_price_brl: 320,
+      purchased_at: '2026-03-18',
+    });
+    // (25000 * 0.036 + 100 + 50 + 50) / 5 = 1100 / 5 = 220
+    expect(result.validRows[0].preview.unit_base_cost_brl).toBe(220);
+
+    // Re-importing rows exported by buildProductsExportRows works cleanly
+    const exportedRows = buildProductsExportRows([result.validRows[0].payload]);
+    const reimported = validateImportedProductRows(exportedRows, SAMPLE_SETTINGS);
+    expect(reimported.summary).toEqual({ total: 1, valid: 1, invalid: 0, withWarnings: 0 });
+    expect(reimported.validRows[0].payload).toEqual(result.validRows[0].payload);
+
+    // Localized pt-BR error/warning messages work when passing i18n.getFixedT('pt-BR')
+    const ptT = i18n.getFixedT('pt-BR');
+    const ptValidated = validateImportedProductRows(
+      [
+        {
+          Nome: 'Item Nacional',
+          Origem: 'BR',
+          'Moeda de Compra': 'BRL',
+          'Quantidade Comprada': 2,
+          'Valor Total': 100,
+          'Frete Internacional (BRL)': 25,
+        },
+        {
+          Nome: '',
+          Origem: 'BR',
+          'Moeda de Compra': 'USD',
+          'Quantidade Comprada': 0,
+          'Valor Total': -10,
+        },
+      ],
+      SAMPLE_SETTINGS,
+      { t: ptT },
+    );
+
+    expect(ptValidated.validRows[0].warnings[0]).toContain('Lotes nacionais (BR)');
+    expect(ptValidated.invalidRows[0].errors.join(' | ')).toContain('obrigatório');
+    expect(ptValidated.invalidRows[0].errors.join(' | ')).toContain('não é permitida');
   });
 });
