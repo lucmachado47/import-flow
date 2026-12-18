@@ -2,6 +2,8 @@
 
 A single-admin web ledger for cross-border product resellers to track multi-currency purchase batches, landed unit costs, single and bundled sales, shared courier delivery trips, and real-time profit margins in **BRL (`R$`)**.
 
+> **End-User Guide (Português - Brasil):** For a practical, non-technical store-owner walkthrough in Brazilian Portuguese, read the [Guia do Usuário](docs/GUIA_DO_USUARIO.md).
+
 ---
 
 ## Problem Solved
@@ -177,19 +179,27 @@ npm run build
 
 ## Screenshots
 
-> Add real screenshots after deploying or capturing your local environment.
-
 ### Dashboard & Profit KPIs
-![Dashboard Overview](docs/screenshots/dashboard.png)
+Real-time overview of total invested capital, revenue, net profit after courier allocation, average margin, active inventory value, and recent sales.
 
-### Products, Purchase Batches & Margin Simulator
-![Products & Cost Simulator](docs/screenshots/products.png)
+![Import Flow Dashboard showing real-time profit KPIs and recent sales](docs/screenshots/home.png)
 
-### Sales Ledger, Multi-Product Bundles & Correios Tracking
-![Sales & Tracking](docs/screenshots/sales.png)
+### Products & Purchase Batches
+Multi-origin (`BR`, `JP`, `CN`) batch ledger with locked FX snapshots, extra landed costs, live Unit Base Cost, stock status badges, and Excel (`.xlsx`) import/template tools.
 
-### Shared Courier Trips & Proportional Cost Split
-![Courier Deliveries](docs/screenshots/deliveries.png)
+![Products and Purchase Batches table with origin badges, Unit Base Cost, and stock status](docs/screenshots/products.png)
 
-### Excel (`.xlsx`) Import Validation & Preview
-![Excel Import Modal](docs/screenshots/excel-import.png)
+### Sales & Multi-Product Bundles
+Single-item and bundled sales ledger with atomic stock deduction, per-sale courier cost share, net profit calculation, and one-click Correios tracking actions.
+
+![Sales ledger displaying single and bundled orders, net profit, and Correios tracking](docs/screenshots/sales.png)
+
+### Courier Deliveries & Proportional Cost Split
+Shared courier trips linking one or more sales across customers, splitting the trip fee proportionally by total units shipped.
+
+![Courier Deliveries view showing shared trips and proportional per-sale cost splitting](docs/screenshots/deliveries.png)
+
+### Settings — Locked Exchange Rates & Operational Defaults
+Locked `JPY`, `CNY`, and `USD` to `BRL` rates plus default exporter commission and courier delivery fee that apply strictly to future records without altering historical snapshots.
+
+![Settings page with locked FX rates and default operational fees](docs/screenshots/settings.png)
