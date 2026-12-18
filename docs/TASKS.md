@@ -32,16 +32,16 @@
 - [x] **3.3** Support deleting sales (confirm modal; triggers atomic DB stock restoration) and editing sale metadata (date, customer, total received, tracking code).
 - [x] **3.4** Implement tracking code actions: Copy button (with copied feedback) and Open Correios button (`https://rastreamento.correios.com.br/app/index.php` in a new tab).
 - [x] **3.5** Display per-sale cost breakdown, courier share (with subtle `"No courier"` badge when unlinked), Profit (BRL), and Profit (%) with zero-division safety.
-- [ ] **3.6** Verify `npm test` and `npm run build` pass, commit on `dev`, and pass `@QA-Reviewer` review.
+- [x] **3.6** Verify `npm test` and `npm run build` pass, commit on `dev`, and pass `@QA-Reviewer` review.
 
 ---
 
 ## Milestone 4: Courier Deliveries & Profit Dashboard
-- [ ] **4.1** Build `DeliveriesPage.jsx` with delivery trip listing, cost-per-unit metrics, linked sales breakdown, and Create/Edit Delivery modal.
-- [ ] **4.2** Pre-fill delivery fee from Settings (`default_delivery_fee_brl`, starting at `30.00` BRL, editable), allow linking 1+ sales across any customers, preview live unit-based cost split `(fee / total_units_in_delivery) * units_in_sale`, and save atomically via `save_delivery_with_sales`.
-- [ ] **4.3** Support deleting a courier delivery (confirm modal; unlinks sales back to `0.00` BRL / `"No courier"`).
-- [ ] **4.4** Build `DashboardPage.jsx` with the 5 KPI cards (Total Invested, Total Revenue, Net Profit BRL, Average Profit %, Inventory Value) and Recent Sales table with courier badges & tracking quick-actions.
-- [ ] **4.5** Add unit tests covering courier cost split across multi-customer/multi-unit sales, per-sale profit calculations (including zero-cost edge case), and dashboard KPI aggregations.
+- [x] **4.1** Build `DeliveriesPage.jsx` with delivery trip listing, cost-per-unit metrics, linked sales breakdown, and Create/Edit Delivery modal.
+- [x] **4.2** Pre-fill delivery fee from Settings (`default_delivery_fee_brl`, starting at `30.00` BRL, editable), allow linking 1+ sales across any customers, preview live unit-based cost split `(fee / total_units_in_delivery) * units_in_sale`, and save atomically via `save_delivery_with_sales`.
+- [x] **4.3** Support deleting a courier delivery (confirm modal; unlinks sales back to `0.00` BRL / `"No courier"`).
+- [x] **4.4** Build `DashboardPage.jsx` with the 5 KPI cards (Total Invested, Total Revenue, Net Profit BRL, Average Profit %, Inventory Value) and Recent Sales table with courier badges & tracking quick-actions.
+- [x] **4.5** Add unit tests covering courier cost split across multi-customer/multi-unit sales, per-sale profit calculations (including zero-cost edge case), and dashboard KPI aggregations.
 - [ ] **4.6** Verify `npm test` and `npm run build` pass, commit on `dev`, and pass `@QA-Reviewer` review.
 
 ---

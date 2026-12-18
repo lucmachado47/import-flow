@@ -1,99 +1,472 @@
-import { ArrowUpRight, Boxes, CircleDollarSign, Percent, TrendingUp, Wallet } from 'lucide-react';
-import { formatBRL, formatPercent } from '../lib/format';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  AlertCircle,
+  ArrowRight,
+  Boxes,
+  CircleDollarSign,
+  Loader2,
+  Package,
+  Percent,
+  RefreshCw,
+  Settings,
+  ShoppingBag,
+  TrendingDown,
+  TrendingUp,
+  Truck,
+  Wallet,
+} from 'lucide-react';
+import TrackingActions from '../components/TrackingActions';
+import { calculateDashboardKPIs } from '../lib/calculations';
+import { formatBRL, formatDate, formatInteger, formatPercent } from '../lib/format';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
-const KPI_CARDS = [
-  {
-    label: 'Total Invested',
-    value: formatBRL(0),
-    helper: 'Purchased batch capital',
-    icon: Wallet,
-    accent: 'text-slate-700 bg-slate-100',
-  },
-  {
-    label: 'Total Revenue',
-    value: formatBRL(0),
-    helper: 'Gross sales received',
-    icon: CircleDollarSign,
-    accent: 'text-indigo-700 bg-indigo-50',
-  },
-  {
-    label: 'Net Profit',
-    value: formatBRL(0),
-    helper: 'After item cost & courier split',
-    icon: TrendingUp,
-    accent: 'text-emerald-700 bg-emerald-50',
-  },
-  {
-    label: 'Average Profit',
-    value: formatPercent(0),
-    helper: 'Mean margin across sales',
-    icon: Percent,
-    accent: 'text-emerald-700 bg-emerald-50',
-  },
-  {
-    label: 'Inventory Value',
-    value: formatBRL(0),
-    helper: 'Remaining stock at base cost',
-    icon: Boxes,
-    accent: 'text-amber-700 bg-amber-50',
-  },
-];
+const RECENT_SALES_LIMIT = 10;
 
 export default function DashboardPage() {
+  const [products, setProducts] = useState([]);
+  const [sales, setSales] = useState([]);
+  const [deliveries, setDeliveries] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  const fetchDashboardData = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      setProducts([]);
+      setSales([]);
+      setDeliveries([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setLoadError('');
+
+    try {
+      const [productsRes, salesRes, deliveriesRes] = await Promise.all([
+        supabase
+          .from('products')
+          .select('id, quantity_purchased, quantity_available, unit_base_cost_brl'),
+        supabase
+          .from('sales')
+          .select(
+            'id, sale_date, customer_name, total_received_brl, tracking_code, delivery_id, created_at, sale_items (id, product_id, quantity, unit_base_cost_brl, products (id, name, category, origin))',
+          )
+          .order('sale_date', { ascending: false })
+          .order('created_at', { ascending: false }),
+        supabase.from('deliveries').select('id, delivery_date, fee_brl'),
+      ]);
+
+      if (productsRes.error) throw productsRes.error;
+      if (salesRes.error) throw salesRes.error;
+      if (deliveriesRes.error) throw deliveriesRes.error;
+
+      setProducts(productsRes.data || []);
+      setSales(salesRes.data || []);
+      setDeliveries(deliveriesRes.data || []);
+    } catch (err) {
+      setLoadError(err?.message || 'Unable to load dashboard metrics.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
+
+  const kpis = useMemo(
+    () => calculateDashboardKPIs({ products, sales, deliveries }),
+    [products, sales, deliveries],
+  );
+
+  const recentSales = useMemo(
+    () => kpis.enrichedSales.slice(0, RECENT_SALES_LIMIT),
+    [kpis.enrichedSales],
+  );
+
+  const netProfitPositive = kpis.netProfitBrl >= 0;
+  const avgProfitPositive = kpis.averageProfitPct >= 0;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Dashboard</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Overview of import investments, revenue, courier-adjusted profit, and active stock.
+            Real-time overview of import capital, sales revenue, courier-adjusted profit, and active inventory.
           </p>
         </div>
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600">
-          <ArrowUpRight className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-          Accounting in BRL (R$)
-        </span>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={fetchDashboardData}
+            disabled={loading}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            Refresh
+          </button>
+          <Link
+            to="/products"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900"
+          >
+            <Package className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+            Products
+          </Link>
+          <Link
+            to="/sales"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800"
+          >
+            <ShoppingBag className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+            Record Sale
+          </Link>
+        </div>
       </div>
 
-      <section aria-label="Key performance indicators" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {KPI_CARDS.map(({ label, value, helper, icon: Icon, accent }) => (
-          <div
-            key={label}
-            className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{label}</p>
-              <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${accent}`}>
-                <Icon className="h-4 w-4" aria-hidden="true" />
-              </div>
-            </div>
-            <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
-              {value}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">{helper}</p>
-          </div>
-        ))}
-      </section>
-
-      <section className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-xs">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">Recent Sales</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Live profit metrics, courier badges, and Correios tracking actions will appear here.
-            </p>
-          </div>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-            Milestone 4
-          </span>
+      {loadError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" aria-hidden="true" />
+          <span>{loadError}</span>
         </div>
+      )}
 
-        <div className="py-10 text-center">
-          <p className="text-sm font-medium text-slate-700">No sales recorded yet</p>
-          <p className="mt-1 text-xs text-slate-500">
-            Once purchase batches, sales, and courier deliveries are connected, live ledger KPIs will populate automatically.
+      {/* 5 KPI Summary Cards */}
+      <section
+        aria-label="Key performance indicators"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5"
+      >
+        {/* 1. Total Invested */}
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Total Invested
+            </p>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+              <Wallet className="h-4 w-4" aria-hidden="true" />
+            </div>
+          </div>
+          <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+            {loading ? '—' : formatBRL(kpis.totalInvestedBrl)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 tabular-nums">
+            {formatInteger(kpis.totalBatches)} purchase batch{kpis.totalBatches === 1 ? '' : 'es'}
           </p>
         </div>
+
+        {/* 2. Total Revenue */}
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Total Revenue
+            </p>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
+              <CircleDollarSign className="h-4 w-4" aria-hidden="true" />
+            </div>
+          </div>
+          <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+            {loading ? '—' : formatBRL(kpis.totalRevenueBrl)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 tabular-nums">
+            {formatInteger(kpis.totalSalesCount)} recorded sale
+            {kpis.totalSalesCount === 1 ? '' : 's'}
+          </p>
+        </div>
+
+        {/* 3. Net Profit (BRL) */}
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Net Profit
+            </p>
+            <div
+              className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+                netProfitPositive
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'bg-rose-50 text-rose-700'
+              }`}
+            >
+              {netProfitPositive ? (
+                <TrendingUp className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <TrendingDown className="h-4 w-4" aria-hidden="true" />
+              )}
+            </div>
+          </div>
+          <p
+            className={`mt-3 text-2xl font-semibold tracking-tight tabular-nums ${
+              loading
+                ? 'text-slate-900'
+                : netProfitPositive
+                  ? 'text-emerald-700'
+                  : 'text-rose-700'
+            }`}
+          >
+            {loading ? '—' : formatBRL(kpis.netProfitBrl, { signed: kpis.netProfitBrl !== 0 })}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">After item base cost &amp; courier share</p>
+        </div>
+
+        {/* 4. Average Profit (%) */}
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Average Profit
+            </p>
+            <div
+              className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+                avgProfitPositive
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'bg-rose-50 text-rose-700'
+              }`}
+            >
+              <Percent className="h-4 w-4" aria-hidden="true" />
+            </div>
+          </div>
+          <p
+            className={`mt-3 text-2xl font-semibold tracking-tight tabular-nums ${
+              loading
+                ? 'text-slate-900'
+                : avgProfitPositive
+                  ? 'text-slate-900'
+                  : 'text-rose-700'
+            }`}
+          >
+            {loading
+              ? '—'
+              : formatPercent(kpis.averageProfitPct, { signed: kpis.averageProfitPct < 0 })}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">Mean profit margin across all sales</p>
+        </div>
+
+        {/* 5. Inventory Value */}
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Inventory Value
+            </p>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
+              <Boxes className="h-4 w-4" aria-hidden="true" />
+            </div>
+          </div>
+          <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+            {loading ? '—' : formatBRL(kpis.inventoryValueBrl)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 tabular-nums">
+            {formatInteger(kpis.totalUnitsInStock)} unit{kpis.totalUnitsInStock === 1 ? '' : 's'} in
+            stock
+          </p>
+        </div>
+      </section>
+
+      {/* Quick Navigation Links */}
+      <section aria-label="Quick navigation" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Link
+          to="/products"
+          className="group flex items-center justify-between rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-slate-300 hover:text-slate-900"
+        >
+          <span className="flex items-center gap-2">
+            <Package className="h-4 w-4 text-slate-400 group-hover:text-slate-700" aria-hidden="true" />
+            Products &amp; Stock
+          </span>
+          <ArrowRight className="h-3.5 w-3.5 text-slate-400 group-hover:translate-x-0.5 transition" aria-hidden="true" />
+        </Link>
+
+        <Link
+          to="/sales"
+          className="group flex items-center justify-between rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-slate-300 hover:text-slate-900"
+        >
+          <span className="flex items-center gap-2">
+            <ShoppingBag className="h-4 w-4 text-slate-400 group-hover:text-slate-700" aria-hidden="true" />
+            Sales Ledger
+          </span>
+          <ArrowRight className="h-3.5 w-3.5 text-slate-400 group-hover:translate-x-0.5 transition" aria-hidden="true" />
+        </Link>
+
+        <Link
+          to="/deliveries"
+          className="group flex items-center justify-between rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-slate-300 hover:text-slate-900"
+        >
+          <span className="flex items-center gap-2">
+            <Truck className="h-4 w-4 text-slate-400 group-hover:text-slate-700" aria-hidden="true" />
+            Courier Trips
+          </span>
+          <ArrowRight className="h-3.5 w-3.5 text-slate-400 group-hover:translate-x-0.5 transition" aria-hidden="true" />
+        </Link>
+
+        <Link
+          to="/settings"
+          className="group flex items-center justify-between rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-slate-300 hover:text-slate-900"
+        >
+          <span className="flex items-center gap-2">
+            <Settings className="h-4 w-4 text-slate-400 group-hover:text-slate-700" aria-hidden="true" />
+            Locked FX Rates
+          </span>
+          <ArrowRight className="h-3.5 w-3.5 text-slate-400 group-hover:translate-x-0.5 transition" aria-hidden="true" />
+        </Link>
+      </section>
+
+      {/* Recent Sales */}
+      <section className="rounded-xl border border-slate-200/90 bg-white shadow-xs overflow-hidden">
+        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Recent Sales</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Latest orders ordered by sale date with courier allocation, net profit, and tracking quick actions.
+            </p>
+          </div>
+          <Link
+            to="/sales"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:text-indigo-900"
+          >
+            View all sales
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        {loading ? (
+          <div className="flex items-center justify-center gap-2.5 py-14 text-sm text-slate-500">
+            <Loader2 className="h-5 w-5 animate-spin text-slate-600" aria-hidden="true" />
+            <span>Loading recent sales…</span>
+          </div>
+        ) : recentSales.length === 0 ? (
+          <div className="px-6 py-14 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+              <ShoppingBag className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <h3 className="mt-4 text-sm font-semibold text-slate-900">No sales recorded yet</h3>
+            <p className="mx-auto mt-1 max-w-md text-xs text-slate-500">
+              Add your first purchase batch in Products, then record a sale to see live revenue, profit margins, and tracking actions here.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+              <Link
+                to="/products"
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
+              >
+                Go to Products
+              </Link>
+              <Link
+                to="/sales"
+                className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-slate-800"
+              >
+                Record First Sale
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+              <thead className="bg-slate-50/90 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th scope="col" className="px-5 py-3">Date</th>
+                  <th scope="col" className="px-4 py-3">Customer</th>
+                  <th scope="col" className="px-4 py-3">Items</th>
+                  <th scope="col" className="px-4 py-3 text-right">Revenue</th>
+                  <th scope="col" className="px-4 py-3 text-right">Courier Share</th>
+                  <th scope="col" className="px-4 py-3 text-right">Total Cost</th>
+                  <th scope="col" className="px-4 py-3 text-right">Profit</th>
+                  <th scope="col" className="px-5 py-3">Tracking</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                {recentSales.map((sale) => {
+                  const items = sale.sale_items || [];
+                  const isBundle = items.length > 1;
+                  const { metrics } = sale;
+
+                  return (
+                    <tr key={sale.id} className="hover:bg-slate-50/70 transition-colors align-top">
+                      <td className="px-5 py-3.5 whitespace-nowrap text-xs font-medium text-slate-700 tabular-nums">
+                        {formatDate(sale.sale_date)}
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        {sale.customer_name ? (
+                          <span className="font-medium text-slate-900">{sale.customer_name}</span>
+                        ) : (
+                          <span className="text-xs text-slate-400">Unspecified</span>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3.5 min-w-[190px]">
+                        <div className="space-y-1">
+                          {isBundle && (
+                            <span className="inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-indigo-700 ring-1 ring-inset ring-indigo-200">
+                              Bundle · {items.length} items
+                            </span>
+                          )}
+                          <ul className="space-y-0.5 text-xs">
+                            {items.map((item) => (
+                              <li key={item.id} className="flex items-baseline gap-1.5 text-slate-800">
+                                <span className="font-medium">
+                                  {item.products?.name || 'Product'}
+                                </span>
+                                <span className="text-slate-500 tabular-nums">×{item.quantity}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap text-right font-semibold text-slate-900 tabular-nums">
+                        {formatBRL(metrics.totalReceivedBrl)}
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap text-right tabular-nums">
+                        {metrics.hasCourier ? (
+                          <span className="text-xs font-medium text-slate-800">
+                            {formatBRL(metrics.courierShareBrl)}
+                          </span>
+                        ) : (
+                          <div className="flex flex-col items-end gap-0.5">
+                            <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500 ring-1 ring-inset ring-slate-200">
+                              No courier
+                            </span>
+                            <span className="text-[11px] text-slate-400">{formatBRL(0)}</span>
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap text-right text-xs font-medium text-slate-700 tabular-nums">
+                        {formatBRL(metrics.totalCostBrl)}
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap text-right tabular-nums">
+                        <div className="flex flex-col items-end gap-1">
+                          <span
+                            className={`font-semibold ${
+                              metrics.profitBrl >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                            }`}
+                          >
+                            {formatBRL(metrics.profitBrl, { signed: true })}
+                          </span>
+                          <span
+                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                              metrics.profitBrl >= 0
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-rose-50 text-rose-700'
+                            }`}
+                          >
+                            {formatPercent(metrics.profitPct, { signed: true })}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="px-5 py-3.5 whitespace-nowrap">
+                        <TrackingActions trackingCode={sale.tracking_code} compact />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </div>
   );
