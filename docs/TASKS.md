@@ -12,16 +12,16 @@
 - [x] **1.3** Implement `src/lib/supabase.js`, `src/lib/format.js`, and `src/lib/calculations.js` (core pure math utilities).
 - [x] **1.4** Implement `AuthContext`, `ProtectedRoute`, and single-admin `LoginPage.jsx` (email + password only; strictly no signup or password recovery UI).
 - [x] **1.5** Build responsive authenticated App Shell (`Layout.jsx` with navigation for Dashboard, Products, Sales, Deliveries, Settings, and Sign Out) with clean placeholder views for upcoming milestones.
-- [ ] **1.6** Verify `npm run build` succeeds cleanly, commit on `dev`, and pass `@QA-Reviewer` review.
+- [x] **1.6** Verify `npm run build` succeeds cleanly, commit on `dev`, and pass `@QA-Reviewer` review.
 
 ---
 
 ## Milestone 2: Settings & Products / Purchase Batches
-- [ ] **2.1** Build `SettingsPage.jsx` to read/auto-initialize/update locked exchange rates (`JPY -> BRL`, `CNY -> BRL`, `USD -> BRL`), default exporter commission (BRL), and default courier delivery fee (BRL, starting at `30.00`).
-- [ ] **2.2** Build `ProductsPage.jsx` with batch listing table, search, origin filter (`BR`/`JP`/`CN`), stock badges, and CRUD modal/drawer.
-- [ ] **2.3** Enforce origin-dependent currency rules (`BR`: `BRL` only; `JP`: `JPY`/`BRL`; `CN`: `USD`/`CNY`/`BRL`), hide and zero extra costs (`intl_shipping_brl`, `import_tax_brl`, `commission_brl`) for `BR`, pre-fill `commission_brl` from Settings for `JP`/`CN`, and snapshot `exchange_rate_used` at creation time.
-- [ ] **2.4** Implement live Unit Base Cost (BRL) preview and optional Suggested Selling Price simulator (estimated profit BRL & % over base cost, zero-safe).
-- [ ] **2.5** Handle safe deletion (friendly message if linked to `sale_items`) and add unit tests for product cost & simulator formulas.
+- [x] **2.1** Build `SettingsPage.jsx` to read/auto-initialize/update locked exchange rates (`JPY -> BRL`, `CNY -> BRL`, `USD -> BRL`), default exporter commission (BRL), and default courier delivery fee (BRL, starting at `30.00`).
+- [x] **2.2** Build `ProductsPage.jsx` with batch listing table, search, origin filter (`BR`/`JP`/`CN`), stock badges, and CRUD modal/drawer.
+- [x] **2.3** Enforce origin-dependent currency rules (`BR`: `BRL` only; `JP`: `JPY`/`BRL`; `CN`: `USD`/`CNY`/`BRL`), hide and zero extra costs (`intl_shipping_brl`, `import_tax_brl`, `commission_brl`) for `BR`, pre-fill `commission_brl` from Settings for `JP`/`CN`, and snapshot `exchange_rate_used` at creation time.
+- [x] **2.4** Implement live Unit Base Cost (BRL) preview and optional Suggested Selling Price simulator (estimated profit BRL & % over base cost, zero-safe).
+- [x] **2.5** Handle safe deletion (friendly message if linked to `sale_items`) and add unit tests for product cost & simulator formulas.
 - [ ] **2.6** Verify `npm test` and `npm run build` pass, commit on `dev`, and pass `@QA-Reviewer` review.
 
 ---
