@@ -54,4 +54,4 @@
 - [x] **5.2** Wire Excel UI actions (Export button accessible from Dashboard/header, plus Download Template & Import `.xlsx` modal with validation summary & confirmation step on Products page).
 - [x] **5.3** Add unit tests for Excel import validation and export sheet builders.
 - [x] **5.4** Write a polished, portfolio-ready English `README.md` (overview & problem solved, key features, business logic formulas, tech stack, database schema overview, local setup referencing `.env.example`, and screenshot placeholders).
-- [ ] **5.5** Verify `npm test` and `npm run build` pass, commit on `dev`, push `dev` to GitHub, verify Vercel Preview deployment is `READY` and visually accessible, and pass final `@QA-Reviewer` review.
+- [x] **5.5** Verify `npm test` and `npm run build` pass, commit on `dev`, push `dev` to GitHub, verify Vercel Preview deployment is `READY` and visually accessible, and pass final `@QA-Reviewer` review.
