@@ -1,0 +1,57 @@
+# Import Flow — Sprint Milestone Plan (`TASKS.md`)
+
+**Branch:** `dev` (all commits via Conventional Commits; never push to `main`)  
+**Supabase Project:** `import-ledger` (`sa-east-1`, schema & RLS applied)  
+**Vercel Project:** `import-flow` (linked to `lucmachado47/import-flow`, env vars configured)
+
+---
+
+## Milestone 1: Project Setup, Auth & App Shell
+- [ ] **1.1** Scaffold React + Vite + JavaScript + Tailwind CSS project with `react-router-dom`, `@supabase/supabase-js`, `lucide-react`, `xlsx`, and `vitest` (devDependency for unit testing formulas/Excel validation).
+- [ ] **1.2** Add `vercel.json` for SPA routing and verify `.env.example` & `.gitignore` (ensure `.env.local` is never committed).
+- [ ] **1.3** Implement `src/lib/supabase.js`, `src/lib/format.js`, and `src/lib/calculations.js` (core pure math utilities).
+- [ ] **1.4** Implement `AuthContext`, `ProtectedRoute`, and single-admin `LoginPage.jsx` (email + password only; strictly no signup or password recovery UI).
+- [ ] **1.5** Build responsive authenticated App Shell (`Layout.jsx` with navigation for Dashboard, Products, Sales, Deliveries, Settings, and Sign Out) with clean placeholder views for upcoming milestones.
+- [ ] **1.6** Verify `npm run build` succeeds cleanly, commit on `dev`, and pass `@QA-Reviewer` review.
+
+---
+
+## Milestone 2: Settings & Products / Purchase Batches
+- [ ] **2.1** Build `SettingsPage.jsx` to read/auto-initialize/update locked exchange rates (`JPY -> BRL`, `CNY -> BRL`, `USD -> BRL`), default exporter commission (BRL), and default courier delivery fee (BRL, starting at `30.00`).
+- [ ] **2.2** Build `ProductsPage.jsx` with batch listing table, search, origin filter (`BR`/`JP`/`CN`), stock badges, and CRUD modal/drawer.
+- [ ] **2.3** Enforce origin-dependent currency rules (`BR`: `BRL` only; `JP`: `JPY`/`BRL`; `CN`: `USD`/`CNY`/`BRL`), hide and zero extra costs (`intl_shipping_brl`, `import_tax_brl`, `commission_brl`) for `BR`, pre-fill `commission_brl` from Settings for `JP`/`CN`, and snapshot `exchange_rate_used` at creation time.
+- [ ] **2.4** Implement live Unit Base Cost (BRL) preview and optional Suggested Selling Price simulator (estimated profit BRL & % over base cost, zero-safe).
+- [ ] **2.5** Handle safe deletion (friendly message if linked to `sale_items`) and add unit tests for product cost & simulator formulas.
+- [ ] **2.6** Verify `npm test` and `npm run build` pass, commit on `dev`, and pass `@QA-Reviewer` review.
+
+---
+
+## Milestone 3: Sales, Bundles & Stock Management
+- [ ] **3.1** Build `SalesPage.jsx` with sales history table, search/filter, and New Sale modal supporting both single-product sales and multi-product bundles.
+- [ ] **3.2** Wire sale creation to atomic Supabase RPC `create_sale_with_items` (deducting stock and snapshotting `sale_items.unit_base_cost_brl`) with live cost/profit preview and stock availability validation.
+- [ ] **3.3** Support deleting sales (confirm modal; triggers atomic DB stock restoration) and editing sale metadata (date, customer, total received, tracking code).
+- [ ] **3.4** Implement tracking code actions: Copy button (with copied feedback) and Open Correios button (`https://rastreamento.correios.com.br/app/index.php` in a new tab).
+- [ ] **3.5** Display per-sale cost breakdown, courier share (with subtle `"No courier"` badge when unlinked), Profit (BRL), and Profit (%) with zero-division safety.
+- [ ] **3.6** Verify `npm test` and `npm run build` pass, commit on `dev`, and pass `@QA-Reviewer` review.
+
+---
+
+## Milestone 4: Courier Deliveries & Profit Dashboard
+- [ ] **4.1** Build `DeliveriesPage.jsx` with delivery trip listing, cost-per-unit metrics, linked sales breakdown, and Create/Edit Delivery modal.
+- [ ] **4.2** Pre-fill delivery fee from Settings (`default_delivery_fee_brl`, starting at `30.00` BRL, editable), allow linking 1+ sales across any customers, preview live unit-based cost split `(fee / total_units_in_delivery) * units_in_sale`, and save atomically via `save_delivery_with_sales`.
+- [ ] **4.3** Support deleting a courier delivery (confirm modal; unlinks sales back to `0.00` BRL / `"No courier"`).
+- [ ] **4.4** Build `DashboardPage.jsx` with the 5 KPI cards (Total Invested, Total Revenue, Net Profit BRL, Average Profit %, Inventory Value) and Recent Sales table with courier badges & tracking quick-actions.
+- [ ] **4.5** Add unit tests covering courier cost split across multi-customer/multi-unit sales, per-sale profit calculations (including zero-cost edge case), and dashboard KPI aggregations.
+- [ ] **4.6** Verify `npm test` and `npm run build` pass, commit on `dev`, and pass `@QA-Reviewer` review.
+
+---
+
+## Milestone 5: Excel (`.xlsx`) Import/Export, Portfolio README & Vercel Preview
+- [ ] **5.1** Implement `src/lib/excel.js` using SheetJS (`xlsx`):
+  - Full workbook export (`Products`, `Sales`, `Deliveries` tabs)
+  - Downloadable Products import template (clear headers + 1 sample row)
+  - `.xlsx` parser & validator for Products/Batches with row-level error reporting and preview metrics
+- [ ] **5.2** Wire Excel UI actions (Export button accessible from Dashboard/header, plus Download Template & Import `.xlsx` modal with validation summary & confirmation step on Products page).
+- [ ] **5.3** Add unit tests for Excel import validation and export sheet builders.
+- [ ] **5.4** Write a polished, portfolio-ready English `README.md` (overview & problem solved, key features, business logic formulas, tech stack, database schema overview, local setup referencing `.env.example`, and screenshot placeholders).
+- [ ] **5.5** Verify `npm test` and `npm run build` pass, commit on `dev`, push `dev` to GitHub, verify Vercel Preview deployment is `READY` and visually accessible, and pass final `@QA-Reviewer` review.
