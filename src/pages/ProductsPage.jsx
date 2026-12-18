@@ -3,6 +3,8 @@ import {
   AlertCircle,
   Boxes,
   CheckCircle2,
+  Download,
+  FileSpreadsheet,
   Layers,
   Loader2,
   Package,
@@ -15,8 +17,10 @@ import {
   X,
 } from 'lucide-react';
 import ConfirmModal from '../components/ConfirmModal';
+import ImportProductsModal from '../components/ImportProductsModal';
 import ProductModal from '../components/ProductModal';
 import { useSettings } from '../context/SettingsContext';
+import { downloadProductsTemplate } from '../lib/excel';
 import {
   calculateBatchCosts,
   calculateSuggestedPriceSimulation,
@@ -95,6 +99,11 @@ export default function ProductsPage() {
   const [deletingProduct, setDeletingProduct] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importingExcel, setImportingExcel] = useState(false);
+  const [importError, setImportError] = useState('');
+  const [downloadingTemplate, setDownloadingTemplate] = useState(false);
 
   const fetchProducts = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
@@ -254,6 +263,61 @@ export default function ProductsPage() {
     setDeleteError('');
   }
 
+  function openImportModal() {
+    setImportError('');
+    setStatusMessage('');
+    setImportModalOpen(true);
+  }
+
+  function closeImportModal() {
+    if (importingExcel) return;
+    setImportModalOpen(false);
+    setImportError('');
+  }
+
+  async function handleDownloadTemplate() {
+    if (downloadingTemplate) return;
+    setDownloadingTemplate(true);
+    setLoadError('');
+    try {
+      const { filename } = await downloadProductsTemplate();
+      setStatusMessage(`Downloaded template "${filename}".`);
+    } catch (err) {
+      setLoadError(err?.message || 'Unable to generate Excel template.');
+    } finally {
+      setDownloadingTemplate(false);
+    }
+  }
+
+  async function handleConfirmImport(payloads, meta = {}) {
+    if (!supabase || !Array.isArray(payloads) || payloads.length === 0) return;
+
+    setImportingExcel(true);
+    setImportError('');
+
+    try {
+      const { error } = await supabase.from('products').insert(payloads).select();
+      if (error) throw error;
+
+      const count = payloads.length;
+      const skippedText =
+        meta.invalidCount > 0
+          ? ` (${meta.invalidCount} invalid row${meta.invalidCount === 1 ? '' : 's'} skipped)`
+          : '';
+      const sourceText = meta.fileName ? ` from "${meta.fileName}"` : '';
+
+      setImportModalOpen(false);
+      setStatusMessage(
+        `Imported ${count} purchase batch${count === 1 ? '' : 'es'}${sourceText}${skippedText}.`,
+      );
+      await fetchProducts();
+    } catch (err) {
+      setImportError(err?.message || 'Unable to import products. Please review the data and try again.');
+    } finally {
+      setImportingExcel(false);
+    }
+  }
+
   async function handleConfirmDelete() {
     if (!supabase || !deletingProduct) return;
 
@@ -298,7 +362,7 @@ export default function ProductsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => {
@@ -310,6 +374,29 @@ export default function ProductsPage() {
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             Refresh
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadTemplate}
+            disabled={downloadingTemplate}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-60"
+          >
+            {downloadingTemplate ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-500" aria-hidden="true" />
+            ) : (
+              <Download className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+            )}
+            Download Template
+          </button>
+
+          <button
+            type="button"
+            onClick={openImportModal}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs font-semibold text-indigo-800 shadow-xs transition hover:bg-indigo-100/80"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 text-indigo-700" aria-hidden="true" />
+            Import .xlsx
           </button>
 
           <button
@@ -676,6 +763,15 @@ export default function ProductsPage() {
         submitError={saveError}
         onSave={handleSaveProduct}
         onClose={closeModal}
+      />
+
+      <ImportProductsModal
+        open={importModalOpen}
+        settings={settings}
+        importing={importingExcel}
+        importError={importError}
+        onConfirmImport={handleConfirmImport}
+        onClose={closeImportModal}
       />
 
       <ConfirmModal

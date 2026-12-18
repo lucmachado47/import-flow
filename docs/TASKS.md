@@ -42,16 +42,16 @@
 - [x] **4.3** Support deleting a courier delivery (confirm modal; unlinks sales back to `0.00` BRL / `"No courier"`).
 - [x] **4.4** Build `DashboardPage.jsx` with the 5 KPI cards (Total Invested, Total Revenue, Net Profit BRL, Average Profit %, Inventory Value) and Recent Sales table with courier badges & tracking quick-actions.
 - [x] **4.5** Add unit tests covering courier cost split across multi-customer/multi-unit sales, per-sale profit calculations (including zero-cost edge case), and dashboard KPI aggregations.
-- [ ] **4.6** Verify `npm test` and `npm run build` pass, commit on `dev`, and pass `@QA-Reviewer` review.
+- [x] **4.6** Verify `npm test` and `npm run build` pass, commit on `dev`, and pass `@QA-Reviewer` review.
 
 ---
 
 ## Milestone 5: Excel (`.xlsx`) Import/Export, Portfolio README & Vercel Preview
-- [ ] **5.1** Implement `src/lib/excel.js` using SheetJS (`xlsx`):
+- [x] **5.1** Implement `src/lib/excel.js` using SheetJS (`xlsx`):
   - Full workbook export (`Products`, `Sales`, `Deliveries` tabs)
   - Downloadable Products import template (clear headers + 1 sample row)
   - `.xlsx` parser & validator for Products/Batches with row-level error reporting and preview metrics
-- [ ] **5.2** Wire Excel UI actions (Export button accessible from Dashboard/header, plus Download Template & Import `.xlsx` modal with validation summary & confirmation step on Products page).
-- [ ] **5.3** Add unit tests for Excel import validation and export sheet builders.
-- [ ] **5.4** Write a polished, portfolio-ready English `README.md` (overview & problem solved, key features, business logic formulas, tech stack, database schema overview, local setup referencing `.env.example`, and screenshot placeholders).
+- [x] **5.2** Wire Excel UI actions (Export button accessible from Dashboard/header, plus Download Template & Import `.xlsx` modal with validation summary & confirmation step on Products page).
+- [x] **5.3** Add unit tests for Excel import validation and export sheet builders.
+- [x] **5.4** Write a polished, portfolio-ready English `README.md` (overview & problem solved, key features, business logic formulas, tech stack, database schema overview, local setup referencing `.env.example`, and screenshot placeholders).
 - [ ] **5.5** Verify `npm test` and `npm run build` pass, commit on `dev`, push `dev` to GitHub, verify Vercel Preview deployment is `READY` and visually accessible, and pass final `@QA-Reviewer` review.

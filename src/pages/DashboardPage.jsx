@@ -4,7 +4,9 @@ import {
   AlertCircle,
   ArrowRight,
   Boxes,
+  CheckCircle2,
   CircleDollarSign,
+  FileSpreadsheet,
   Loader2,
   Package,
   Percent,
@@ -15,9 +17,11 @@ import {
   TrendingUp,
   Truck,
   Wallet,
+  X,
 } from 'lucide-react';
 import TrackingActions from '../components/TrackingActions';
 import { calculateDashboardKPIs } from '../lib/calculations';
+import { exportLedgerWorkbook } from '../lib/excel';
 import { formatBRL, formatDate, formatInteger, formatPercent } from '../lib/format';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
@@ -29,6 +33,9 @@ export default function DashboardPage() {
   const [deliveries, setDeliveries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const [exportStatus, setExportStatus] = useState('');
+  const [exportError, setExportError] = useState('');
 
   const fetchDashboardData = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
@@ -46,7 +53,9 @@ export default function DashboardPage() {
       const [productsRes, salesRes, deliveriesRes] = await Promise.all([
         supabase
           .from('products')
-          .select('id, quantity_purchased, quantity_available, unit_base_cost_brl'),
+          .select('*')
+          .order('purchased_at', { ascending: false })
+          .order('created_at', { ascending: false }),
         supabase
           .from('sales')
           .select(
@@ -54,7 +63,11 @@ export default function DashboardPage() {
           )
           .order('sale_date', { ascending: false })
           .order('created_at', { ascending: false }),
-        supabase.from('deliveries').select('id, delivery_date, fee_brl'),
+        supabase
+          .from('deliveries')
+          .select('id, delivery_date, fee_brl, notes, created_at')
+          .order('delivery_date', { ascending: false })
+          .order('created_at', { ascending: false }),
       ]);
 
       if (productsRes.error) throw productsRes.error;
@@ -88,6 +101,28 @@ export default function DashboardPage() {
   const netProfitPositive = kpis.netProfitBrl >= 0;
   const avgProfitPositive = kpis.averageProfitPct >= 0;
 
+  async function handleExportExcel() {
+    if (loading || exporting) return;
+    setExporting(true);
+    setExportError('');
+    setExportStatus('');
+
+    try {
+      const { filename, counts } = await exportLedgerWorkbook({
+        products,
+        sales,
+        deliveries,
+      });
+      setExportStatus(
+        `Exported "${filename}" (${counts.products} products, ${counts.sales} sales, ${counts.deliveries} deliveries).`,
+      );
+    } catch (err) {
+      setExportError(err?.message || 'Unable to export Excel workbook.');
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -109,6 +144,19 @@ export default function DashboardPage() {
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             Refresh
           </button>
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            disabled={loading || exporting}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-800 shadow-xs transition hover:bg-emerald-100/80 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {exporting ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-700" aria-hidden="true" />
+            ) : (
+              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+            )}
+            {exporting ? 'Exporting…' : 'Export Excel (.xlsx)'}
+          </button>
           <Link
             to="/products"
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900"
@@ -126,13 +174,45 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {loadError && (
+      {(loadError || exportError) && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+          className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
         >
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" aria-hidden="true" />
-          <span>{loadError}</span>
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" aria-hidden="true" />
+            <span>{loadError || exportError}</span>
+          </div>
+          {exportError && !loadError && (
+            <button
+              type="button"
+              onClick={() => setExportError('')}
+              aria-label="Dismiss error"
+              className="rounded-md p-1 text-rose-700 hover:bg-rose-100"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {exportStatus && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+        >
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+            <span>{exportStatus}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setExportStatus('')}
+            aria-label="Dismiss notification"
+            className="rounded-md p-1 text-emerald-700 hover:bg-emerald-100"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
       )}
 
