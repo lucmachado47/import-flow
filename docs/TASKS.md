@@ -22,16 +22,16 @@
 - [x] **2.3** Enforce origin-dependent currency rules (`BR`: `BRL` only; `JP`: `JPY`/`BRL`; `CN`: `USD`/`CNY`/`BRL`), hide and zero extra costs (`intl_shipping_brl`, `import_tax_brl`, `commission_brl`) for `BR`, pre-fill `commission_brl` from Settings for `JP`/`CN`, and snapshot `exchange_rate_used` at creation time.
 - [x] **2.4** Implement live Unit Base Cost (BRL) preview and optional Suggested Selling Price simulator (estimated profit BRL & % over base cost, zero-safe).
 - [x] **2.5** Handle safe deletion (friendly message if linked to `sale_items`) and add unit tests for product cost & simulator formulas.
-- [ ] **2.6** Verify `npm test` and `npm run build` pass, commit on `dev`, and pass `@QA-Reviewer` review.
+- [x] **2.6** Verify `npm test` and `npm run build` pass, commit on `dev`, and pass `@QA-Reviewer` review.
 
 ---
 
 ## Milestone 3: Sales, Bundles & Stock Management
-- [ ] **3.1** Build `SalesPage.jsx` with sales history table, search/filter, and New Sale modal supporting both single-product sales and multi-product bundles.
-- [ ] **3.2** Wire sale creation to atomic Supabase RPC `create_sale_with_items` (deducting stock and snapshotting `sale_items.unit_base_cost_brl`) with live cost/profit preview and stock availability validation.
-- [ ] **3.3** Support deleting sales (confirm modal; triggers atomic DB stock restoration) and editing sale metadata (date, customer, total received, tracking code).
-- [ ] **3.4** Implement tracking code actions: Copy button (with copied feedback) and Open Correios button (`https://rastreamento.correios.com.br/app/index.php` in a new tab).
-- [ ] **3.5** Display per-sale cost breakdown, courier share (with subtle `"No courier"` badge when unlinked), Profit (BRL), and Profit (%) with zero-division safety.
+- [x] **3.1** Build `SalesPage.jsx` with sales history table, search/filter, and New Sale modal supporting both single-product sales and multi-product bundles.
+- [x] **3.2** Wire sale creation to atomic Supabase RPC `create_sale_with_items` (deducting stock and snapshotting `sale_items.unit_base_cost_brl`) with live cost/profit preview and stock availability validation.
+- [x] **3.3** Support deleting sales (confirm modal; triggers atomic DB stock restoration) and editing sale metadata (date, customer, total received, tracking code).
+- [x] **3.4** Implement tracking code actions: Copy button (with copied feedback) and Open Correios button (`https://rastreamento.correios.com.br/app/index.php` in a new tab).
+- [x] **3.5** Display per-sale cost breakdown, courier share (with subtle `"No courier"` badge when unlinked), Profit (BRL), and Profit (%) with zero-division safety.
 - [ ] **3.6** Verify `npm test` and `npm run build` pass, commit on `dev`, and pass `@QA-Reviewer` review.
 
 ---

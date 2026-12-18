@@ -36,11 +36,11 @@ export default function SettingsPage() {
   }, [settings]);
 
   const isDirty =
-    Number(form.jpy_to_brl) !== Number(settings.jpy_to_brl) ||
-    Number(form.cny_to_brl) !== Number(settings.cny_to_brl) ||
-    Number(form.usd_to_brl) !== Number(settings.usd_to_brl) ||
-    Number(form.default_commission_brl) !== Number(settings.default_commission_brl) ||
-    Number(form.default_delivery_fee_brl) !== Number(settings.default_delivery_fee_brl);
+    form.jpy_to_brl.trim() !== String(settings.jpy_to_brl ?? '') ||
+    form.cny_to_brl.trim() !== String(settings.cny_to_brl ?? '') ||
+    form.usd_to_brl.trim() !== String(settings.usd_to_brl ?? '') ||
+    form.default_commission_brl.trim() !== String(settings.default_commission_brl ?? '') ||
+    form.default_delivery_fee_brl.trim() !== String(settings.default_delivery_fee_brl ?? '');
 
   function handleChange(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -119,23 +119,13 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {error && (
+      {(submitError || error) && (
         <div
           role="alert"
           className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
         >
           <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" aria-hidden="true" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {submitError && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" aria-hidden="true" />
-          <span>{submitError}</span>
+          <span>{submitError || error}</span>
         </div>
       )}
 
