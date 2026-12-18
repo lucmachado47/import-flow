@@ -7,11 +7,11 @@
 ---
 
 ## Milestone 1: Project Setup, Auth & App Shell
-- [ ] **1.1** Scaffold React + Vite + JavaScript + Tailwind CSS project with `react-router-dom`, `@supabase/supabase-js`, `lucide-react`, `xlsx`, and `vitest` (devDependency for unit testing formulas/Excel validation).
-- [ ] **1.2** Add `vercel.json` for SPA routing and verify `.env.example` & `.gitignore` (ensure `.env.local` is never committed).
-- [ ] **1.3** Implement `src/lib/supabase.js`, `src/lib/format.js`, and `src/lib/calculations.js` (core pure math utilities).
-- [ ] **1.4** Implement `AuthContext`, `ProtectedRoute`, and single-admin `LoginPage.jsx` (email + password only; strictly no signup or password recovery UI).
-- [ ] **1.5** Build responsive authenticated App Shell (`Layout.jsx` with navigation for Dashboard, Products, Sales, Deliveries, Settings, and Sign Out) with clean placeholder views for upcoming milestones.
+- [x] **1.1** Scaffold React + Vite + JavaScript + Tailwind CSS project with `react-router-dom`, `@supabase/supabase-js`, `lucide-react`, `xlsx`, and `vitest` (devDependency for unit testing formulas/Excel validation).
+- [x] **1.2** Add `vercel.json` for SPA routing and verify `.env.example` & `.gitignore` (ensure `.env.local` is never committed).
+- [x] **1.3** Implement `src/lib/supabase.js`, `src/lib/format.js`, and `src/lib/calculations.js` (core pure math utilities).
+- [x] **1.4** Implement `AuthContext`, `ProtectedRoute`, and single-admin `LoginPage.jsx` (email + password only; strictly no signup or password recovery UI).
+- [x] **1.5** Build responsive authenticated App Shell (`Layout.jsx` with navigation for Dashboard, Products, Sales, Deliveries, Settings, and Sign Out) with clean placeholder views for upcoming milestones.
 - [ ] **1.6** Verify `npm run build` succeeds cleanly, commit on `dev`, and pass `@QA-Reviewer` review.
 
 ---
